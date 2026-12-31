@@ -1,0 +1,159 @@
+<div class="analytics-workspace smart-analytics-container">
+  <section class="analytics-command-bar">
+    <div class="analytics-cmd-top">
+      <div class="analytics-cmd-title">
+        <div class="page-title-badge" aria-hidden="true">
+          <app-icon [name]="sectionIcon()" />
+        </div>
+        <div>
+          <nav class="breadcrumbs" [attr.aria-label]="'Breadcrumb' | t">
+            <a routerLink="/analytics" queryParamsHandling="preserve">{{ 'Analytics' | t }}</a>
+            <span class="breadcrumb-separator">/</span>
+            <span class="breadcrumb-current">{{ 'analytics.' + section() | t }}</span>
+          </nav>
+          <h1>{{ 'analytics.' + section() | t }}</h1>
+        </div>
+      </div>
+      <div class="analytics-cmd-actions">
+        <nav class="subnav-pills" [attr.aria-label]="'Smart analytics' | t">
+          <a
+            routerLink="/analytics/flow"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="chart" />
+            <span>{{ 'Flow rate' | t }}</span>
+          </a>
+          <a
+            routerLink="/analytics/congestion"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="warning" />
+            <span>{{ 'Congestion' | t }}</span>
+          </a>
+          <a
+            routerLink="/analytics/distribution"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="pulse" />
+            <span>{{ 'Dwell distribution' | t }}</span>
+          </a>
+          <a
+            routerLink="/analytics/quality"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="signal" />
+            <span>{{ 'Data quality' | t }}</span>
+          </a>
+          <a
+            routerLink="/analytics/insights"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="overview" />
+            <span>{{ 'Insights' | t }}</span>
+          </a>
+        </nav>
+        <button
+          class="button secondary header-refresh-btn"
+          [disabled]="result().loading"
+          (click)="reload()"
+        >
+          <app-icon name="refresh" />{{ 'action.refresh' | t }}
+        </button>
+      </div>
+    </div>
+
+    <app-report-filters
+      [requireVideoBounds]="true"
+      [defaultExpanded]="false"
+      (changed)="apply($event)"
+    />
+  </section>
+
+  @if (result().loading || result().error) {
+    <section class="surface smart-card">
+      <app-state [loading]="result().loading" [error]="result().error ?? null" (retry)="reload()" />
+    </section>
+  }
+
+  @if (flowVm(); as vm) {
+    <app-smart-flow-section
+      [vm]="vm"
+      [chart]="chart()"
+      [(metric)]="metric"
+      [(chartType)]="chartType"
+      [(zoneSearch)]="zoneSearch"
+      (selectZone)="selectedZoneId.set($event)"
+      (inspectZone)="openZoneDrawer($event)"
+      (reloadChart)="reload()"
+    />
+  }
+
+  @if (congestionVm(); as vm) {
+    <app-smart-congestion-section
+      [vm]="vm"
+      [chart]="chart()"
+      [(metric)]="metric"
+      [(chartType)]="chartType"
+      (selectZone)="selectedZoneId.set($event)"
+      (inspectEpisode)="openEpisodeDrawer($event)"
+      (pageChange)="page.set($event)"
+      (reloadChart)="reload()"
+    />
+  }
+
+  @if (dwellVm(); as vm) {
+    <app-smart-dwell-section
+      [vm]="vm"
+      [chart]="chart()"
+      [filter]="filter()"
+      [(metric)]="metric"
+      [(longStay)]="longStay"
+      [(dwellBinMode)]="dwellBinMode"
+      (selectZone)="selectedZoneId.set($event)"
+      (inspectZone)="openZoneDrawer($event)"
+      (reloadChart)="reload()"
+    />
+  }
+
+  @if (qualityVm(); as vm) {
+    <app-smart-quality-section
+      [vm]="vm"
+      [chart]="chart()"
+      [(metric)]="metric"
+      [(chartType)]="chartType"
+      [(cameraSearch)]="cameraSearch"
+      (inspectCamera)="openCameraDrawer($event)"
+      (reloadChart)="reload()"
+    />
+  }
+
+  @if (insightsVm(); as vm) {
+    <app-smart-insights-section
+      [vm]="vm"
+      [filter]="filter()"
+      [(insightsFilter)]="insightsFilter"
+      (inspectInsight)="openInsightDrawer($event)"
+    />
+  }
+</div>
+
+<app-smart-detail-drawer
+  [drawerOpen]="drawerOpen()"
+  [drawerType]="drawerType()"
+  [selectedZoneForDrawer]="selectedZoneForDrawer()"
+  [congestionVm]="congestionVm()"
+  [qualityVm]="qualityVm()"
+  [insightsVm]="insightsVm()"
+  (closed)="closeDrawer()"
+  (bucketPageChange)="cameraBucketPage.set($event)"
+/>

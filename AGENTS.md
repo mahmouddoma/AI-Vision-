@@ -6,11 +6,23 @@ Act as the Lead Frontend Architect for this Angular project. Improve the codebas
 
 - Angular 21 standalone application, TypeScript strict mode, RxJS 7, CSS and npm. Confirm installed versions in `package-lock.json` before using version-specific APIs.
 - Application: `src/app/`; bootstrap: `src/main.ts`; routes: `src/app/app.routes.ts`; providers: `src/app/app.config.ts`.
-- Global styles: `src/styles.css`; component styles live beside their components; public assets: `public/`.
+- Global styles: `src/styles.css` (importing `src/styles/{base,tokens,primitives,animations}.css`); component styles live beside their components; public assets: `public/`.
 - Bootstrap Reboot/Grid and individually imported Font Awesome SVG icons are installed. Shared design tokens and UI primitives are documented in `DESIGN.md`; update their existing definitions instead of adding overrides.
-- Feature routes live in `src/app/features/`, shared UI in `src/app/ui/`, and runtime configuration, typed HTTP contracts and SignalR state in `src/app/core/`.
+- Feature routes live in `src/app/features/` (each feature component in its own 4-file folder `ts/html/css/spec.ts`, with feature `*.routes.ts`), shared UI in `src/app/shared/components/`, and runtime configuration, auth, typed HTTP contracts, domain models (`core/models/`), i18n (`core/i18n/`), SignalR/health state (`core/state/`) and pure utilities (`core/utils/`) in `src/app/core/`. Path aliases `@core/*`, `@shared/*`, and `@features/*` are configured in `tsconfig.json`.
 - The browser loads `public/config.json` as `/config.json` before bootstrap. REST and hub URLs are runtime-configured. Backend source contracts are mapped in `docs/API.md`; runtime SQL/MQTT verification is tracked separately in `docs/QA.md`.
 - The frontend is English-first; Arabic translation and server authentication are outside the current API scope. Never fabricate roles, raw video playback, Alerts CRUD or unsupported telemetry.
+
+## Architecture contract
+
+Strictly preserve this architecture on every new feature, component, model, service or refactor:
+
+- **Layer dependency direction**: `app` -> `features` | `shared` | `core`; `features` -> `shared` | `core`; `shared` -> `core`; `core` -> `core/models` only. Never import `shared/` or `features/` from `core/`, and never import components across sibling `features/` (move components shared by 2+ features to `src/app/shared/components/`).
+- **4-file standalone components (Angular 21 naming)**: Every component MUST live in its own dedicated folder with 4 files (`<name>.ts`, `<name>.html`, `<name>.css`, `<name>.spec.ts`), external `templateUrl` and `styleUrl`, and `ChangeDetectionStrategy.OnPush`. Never use inline `template:` or `styles:` and never place multiple `@Component` classes in one file.
+- **Role-suffixed non-component files**: Use explicit suffixes — `*.model.ts`, `*.service.ts`, `*.store.ts`, `*.guard.ts`, `*.interceptor.ts`, `*.pipe.ts`, `*.strategy.ts`, `*.routes.ts`. Always import across layers via `@core/*`, `@shared/*`, and `@features/*`.
+- **Domain models (`src/app/core/models/`)**: Define all shared DTOs, domain models and visualization/chart contracts inside `core/models/<domain>.model.ts` and export them from `core/models/index.ts`. Do not scatter shared interfaces inside services or UI components.
+- **Core sub-layers (`src/app/core/`)**: Keep `config/`, `auth/` (service, interceptor, guard separated), `http/` (API services, error mapping, query builders), `i18n/` (`i18n.service.ts`, `translate.pipe.ts`, `localized-format.service.ts`, `localized-title.strategy.ts`, `locales/{ar,en}.ts`), `state/` (`app-context.service.ts`, `realtime.service.ts`, `system-health.store.ts`) and `utils/` cleanly separated.
+- **Feature modularity & routes (`src/app/features/`)**: Group multi-route features with a `<feature>.routes.ts` file wired into `src/app/app.routes.ts`. Keep feature container components lean; decompose multi-tab or multi-section views into presentational 4-file sub-components under `<container>/components/`.
+- **Styling & ViewEncapsulation boundaries**: Keep `src/styles.css` as an `@import`-only entry point (`tokens.css`, `base.css`, `primitives.css`, `animations.css`). Put component-owned DOM styles in the component's `.css` (using `:host-context([dir='rtl'])` when matching document direction and respecting `anyComponentStyle` budgets); keep shared primitives, projected `<ng-content>` classes and pre-bootstrap `.state-view` fallback styles in `src/styles/primitives.css` without `::ng-deep`.
 
 ## Before changing UI
 

@@ -1,0 +1,168 @@
+@if (trafficSlice().status === 'loading') {
+  <section class="surface"><app-state [loading]="true" /></section>
+} @else if (trafficSlice().error) {
+  <section class="surface" data-testid="traffic-error">
+    <app-state [error]="trafficSlice().error" (retry)="retry.emit('traffic')" />
+  </section>
+} @else if (trafficSlice().data; as report) {
+  <div class="kpi-strip">
+    <div class="kpi-col">
+      <div class="kpi-head">
+        <div class="kpi-icon kpi-icon-blue"><app-icon name="zones" /></div>
+        <div class="kpi-title-block">
+          <span class="kpi-label">{{ 'Zone arrivals' | t }}</span>
+          <span class="kpi-sub">{{ 'traffic' | t }}</span>
+        </div>
+      </div>
+      <strong class="kpi-num">{{
+        hasTrafficData() ? num(report.totals.arrivals) : ('N/A' | t)
+      }}</strong>
+      <span class="kpi-desc">{{ 'Server-derived period total' | t }}</span>
+    </div>
+
+    <div class="kpi-sep"></div>
+
+    <div class="kpi-col">
+      <div class="kpi-head">
+        <div class="kpi-icon kpi-icon-teal"><app-icon name="door" /></div>
+        <div class="kpi-title-block">
+          <span class="kpi-label">{{ 'Gate entries' | t }}</span>
+          <span class="kpi-sub">{{ 'gates' | t }}</span>
+        </div>
+      </div>
+      <strong class="kpi-num">{{
+        hasTrafficData() ? num(report.totals.entries) : ('N/A' | t)
+      }}</strong>
+      <span class="kpi-desc">{{ 'Different from zone arrivals' | t }}</span>
+    </div>
+
+    <div class="kpi-sep"></div>
+
+    <div class="kpi-col">
+      <div class="kpi-head">
+        <div class="kpi-icon kpi-icon-purple"><app-icon name="arrow" /></div>
+        <div class="kpi-title-block">
+          <span class="kpi-label">{{ 'Zone departures' | t }}</span>
+          <span class="kpi-sub">{{ 'traffic' | t }}</span>
+        </div>
+      </div>
+      <strong class="kpi-num">{{
+        hasTrafficData() ? num(report.totals.departures) : ('N/A' | t)
+      }}</strong>
+      <span class="kpi-desc">{{ 'Server-derived period total' | t }}</span>
+    </div>
+
+    <div class="kpi-sep"></div>
+
+    <div class="kpi-col">
+      <div class="kpi-head">
+        <div class="kpi-icon kpi-icon-green"><app-icon name="door" /></div>
+        <div class="kpi-title-block">
+          <span class="kpi-label">{{ 'Gate exits' | t }}</span>
+          <span class="kpi-sub">{{ 'gates' | t }}</span>
+        </div>
+      </div>
+      <strong class="kpi-num">{{
+        hasTrafficData() ? num(report.totals.exits) : ('N/A' | t)
+      }}</strong>
+      <span class="kpi-desc">{{ 'Different from zone departures' | t }}</span>
+    </div>
+  </div>
+}
+
+@if (trendsSlice().status === 'loading') {
+  <section class="surface"><app-state [loading]="true" /></section>
+} @else if (trendsSlice().error) {
+  <section class="surface" data-testid="trends-error">
+    <app-state [error]="trendsSlice().error" (retry)="retry.emit('trends')" />
+  </section>
+} @else if (trendsSlice().data; as trends) {
+  <div class="analytics-chart-grid">
+    @for (zone of trends.zones; track zone.zoneId) {
+      <div class="analytics-chart-card">
+        <app-chart
+          kind="groupedBar"
+          palette="indigo"
+          [title]="zone.zoneName + (' · Inbound traffic' | t)"
+          [points]="points(zone.series, trends.period, 'traffic')"
+          [primaryLabel]="'Zone arrivals' | t"
+          [secondaryLabel]="'Gate entries' | t"
+        />
+      </div>
+      <div class="analytics-chart-card">
+        <app-chart
+          kind="groupedBar"
+          palette="coral"
+          [title]="zone.zoneName + (' · Outbound traffic' | t)"
+          [points]="points(zone.series, trends.period, 'departures')"
+          [primaryLabel]="'Zone departures' | t"
+          [secondaryLabel]="'Gate exits' | t"
+        />
+      </div>
+    }
+  </div>
+}
+
+@if (trafficSlice().data; as report) {
+  <section class="surface">
+    <app-table [label]="'Traffic by zone' | t"
+      ><table>
+        <caption class="visually-hidden">
+          {{
+            'Traffic by zone' | t
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'Zone' | t }}</th>
+            <th scope="col">{{ 'Arrivals' | t }}</th>
+            <th scope="col">{{ 'Departures' | t }}</th>
+            <th scope="col">{{ 'Entries' | t }}</th>
+            <th scope="col">{{ 'Exits' | t }}</th>
+            <th scope="col">{{ 'Wrong-way in / out / total' | t }}</th>
+            <th scope="col">{{ 'Quality' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (zone of report.zones; track zone.zoneId) {
+            <tr>
+              <th scope="row">{{ zone.zoneName }}</th>
+              <td>
+                {{
+                  zone.dataQuality.kind === 'InsufficientData'
+                    ? ('N/A' | t)
+                    : num(zone.traffic.arrivals)
+                }}
+              </td>
+              <td>
+                {{
+                  zone.dataQuality.kind === 'InsufficientData'
+                    ? ('N/A' | t)
+                    : num(zone.traffic.departures)
+                }}
+              </td>
+              <td>
+                {{
+                  zone.dataQuality.kind === 'InsufficientData'
+                    ? ('N/A' | t)
+                    : num(zone.traffic.entries)
+                }}
+              </td>
+              <td>
+                {{
+                  zone.dataQuality.kind === 'InsufficientData'
+                    ? ('N/A' | t)
+                    : num(zone.traffic.exits)
+                }}
+              </td>
+              <td>
+                {{ num(zone.traffic.wrongWayIn) }} / {{ num(zone.traffic.wrongWayOut) }} /
+                {{ num(zone.traffic.wrongWayEvents) }}
+              </td>
+              <td><app-quality [value]="zone.dataQuality" /></td>
+            </tr>
+          }
+        </tbody></table
+    ></app-table>
+  </section>
+}

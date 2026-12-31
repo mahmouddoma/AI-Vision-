@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { AppContext } from './core/context';
-import { Realtime } from './core/realtime';
-import { SystemHealthStore } from './core/system-health';
-import { I18nService, TranslatePipe } from './core/i18n';
-import { Icon, IconName } from './ui/icon';
-import { Dialog } from './ui/dialog';
-import { SystemStatus } from './features/system/system-status';
-import { Auth } from './core/auth';
+import { AppContext } from '@core/state/app-context.service';
+import { Realtime } from '@core/state/realtime.service';
+import { SystemHealthStore } from '@core/state/system-health.store';
+import { I18nService } from '@core/i18n/i18n.service';
+import { TranslatePipe } from '@core/i18n/translate.pipe';
+import { Icon, IconName } from '@shared/components/icon/icon';
+import { Dialog } from '@shared/components/dialog/dialog';
+import { SystemStatus } from '@features/system/system-status/system-status';
+import { Auth } from '@core/auth/auth.service';
 
 @Component({
   selector: 'app-root',

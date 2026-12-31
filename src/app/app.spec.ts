@@ -2,11 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
 import { App } from './app';
-import { AppContext } from './core/context';
-import { Realtime } from './core/realtime';
-import { SystemHealthState, SystemHealthStore } from './core/system-health';
-import { I18nService } from './core/i18n';
-import { RUNTIME_CONFIG } from './core/runtime-config';
+import { AppContext } from '@core/state/app-context.service';
+import { Realtime } from '@core/state/realtime.service';
+import { SystemHealthState, SystemHealthStore } from '@core/state/system-health.store';
+import { I18nService } from '@core/i18n/i18n.service';
+import { RUNTIME_CONFIG } from '@core/config/runtime-config';
 describe('App shell', () => {
   it('renders semantic navigation, site context, skip link, and accurate topbar health states', () => {
     const healthState = signal<SystemHealthState>({

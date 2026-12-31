@@ -1,0 +1,61 @@
+@if (dwellSlice().status === 'loading') {
+  <section class="surface"><app-state [loading]="true" /></section>
+} @else if (dwellSlice().error) {
+  <section class="surface" data-testid="dwell-error">
+    <app-state [error]="dwellSlice().error" (retry)="retry.emit()" />
+  </section>
+} @else if (dwellSlice().data; as report) {
+  <section class="surface stack">
+    <app-chart
+      kind="groupedBar"
+      palette="indigo"
+      [title]="'Dwell metrics' | t"
+      [points]="dwellPoints()"
+      [primaryLabel]="'Latest reported average' | t"
+      [secondaryLabel]="'Estimated historical average' | t"
+    />
+    <app-table [label]="'Dwell metrics' | t"
+      ><table>
+        <caption class="visually-hidden">
+          {{
+            'Reported and estimated dwell metrics' | t
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'Zone' | t }}</th>
+            <th scope="col">{{ 'Latest reported average' | t }}</th>
+            <th scope="col">{{ 'Longest active' | t }}</th>
+            <th scope="col">{{ 'Estimated completed visits' | t }}</th>
+            <th scope="col">{{ 'Estimated total dwell' | t }}</th>
+            <th scope="col">{{ 'Estimated historical average' | t }}</th>
+            <th scope="col">{{ 'Uncertain visits' | t }}</th>
+            <th scope="col">{{ 'Quality' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (zone of report.zones; track zone.zoneId) {
+            <tr>
+              <th scope="row">
+                <button class="button quiet" (click)="selectZone.emit(zone.zoneId)">
+                  {{ zone.zoneName }}
+                </button>
+              </th>
+              <td>
+                {{ duration(zone.reportedAverageDwellSeconds) }}
+                <app-status value="Reported" />
+              </td>
+              <td>{{ duration(zone.longestActiveDwellSeconds) }}</td>
+              <td>
+                {{ num(zone.estimatedCompletedVisits) }} <app-status value="Estimated" />
+              </td>
+              <td>{{ duration(zone.estimatedTotalDwellSeconds) }}</td>
+              <td>{{ duration(zone.estimatedHistoricalAverageDwellSeconds) }}</td>
+              <td>{{ num(zone.uncertainVisits) }}</td>
+              <td><app-quality [value]="zone.dataQuality" /></td>
+            </tr>
+          }
+        </tbody></table
+    ></app-table>
+  </section>
+}

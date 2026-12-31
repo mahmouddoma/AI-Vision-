@@ -1,0 +1,20 @@
+@if (report(); as report) {
+<div class="analytics-chart-grid">
+  @for (camera of report.cameras; track camera.cameraId) {
+    <div class="analytics-chart-card">
+      <div class="section-heading">
+        <h2>{{ camera.cameraName }}</h2>
+        <app-quality [value]="camera.dataQuality" />
+      </div>
+      <app-chart
+        kind="area"
+        palette="sky"
+        [title]="camera.cameraName + (' · Staff presence' | t)"
+        [points]="staffPoints(camera.series, report.period)"
+        [primaryLabel]="'Average staff' | t"
+        [secondaryLabel]="'Peak staff' | t"
+      />
+    </div>
+  }
+</div>
+}

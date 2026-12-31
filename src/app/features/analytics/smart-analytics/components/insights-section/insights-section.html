@@ -1,0 +1,162 @@
+<div class="kpi-strip">
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-blue"><app-icon name="overview" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.totalInsights' | t }}</span>
+        <span class="kpi-sub">{{ 'Qualified observations' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{ num(vm().totalCount) }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon" style="background: #fee2e2; color: #dc2626">
+        <app-icon name="warning" />
+      </div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.criticalFindings' | t }}</span>
+        <span class="kpi-sub">{{ 'Critical' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num" [class.text-danger]="vm().criticalCount > 0">{{
+      num(vm().criticalCount)
+    }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-amber"><app-icon name="warning" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.warningFindings' | t }}</span>
+        <span class="kpi-sub">{{ 'Warning' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{ num(vm().warningCount) }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-green"><app-icon name="signal" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.qualityCoverage' | t }}</span>
+        <span class="kpi-sub">{{ 'Quality' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      vm().coveragePercent != null ? num(vm().coveragePercent, 1) + '%' : ('N/A' | t)
+    }}</strong>
+  </div>
+</div>
+
+<section class="surface smart-card">
+  <div class="section-heading">
+    <div class="section-title-with-icon">
+      <app-icon name="overview" class="sec-accent-icon" />
+      <h2>{{ 'Insights' | t }}</h2>
+    </div>
+
+    @if (vm().hasItems) {
+      <div style="display: flex; gap: 6px">
+        <button
+          type="button"
+          class="chart-zone-pill"
+          [class.active]="insightsFilter() === 'all'"
+          (click)="insightsFilter.set('all')"
+        >
+          {{ 'action.all' | t }}
+        </button>
+        <button
+          type="button"
+          class="chart-zone-pill"
+          [class.active]="insightsFilter() === 'critical'"
+          (click)="insightsFilter.set('critical')"
+        >
+          {{ 'Critical' | t }}
+        </button>
+        <button
+          type="button"
+          class="chart-zone-pill"
+          [class.active]="insightsFilter() === 'warning'"
+          (click)="insightsFilter.set('warning')"
+        >
+          {{ 'Warning' | t }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (vm().filteredItems.length) {
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      @for (card of vm().filteredItems; track card.insightKey) {
+        <article
+          class="surface insight-item-card"
+          style="
+            border: 1px solid var(--line-subtle);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+          "
+          [class.active]="vm().selectedInsight?.insightKey === card.insightKey"
+          (click)="inspectInsight.emit(card.insightKey)"
+        >
+          <div class="insight-header">
+            <div class="insight-badge severity-{{ card.severity.toLowerCase() }}">
+              <app-icon name="overview" />
+            </div>
+            <div style="flex: 1; min-width: 0">
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 8px;
+                "
+              >
+                <h3>{{ card.title }}</h3>
+                <span class="insight-meta"
+                  >{{ card.severity | t }} · {{ num(card.value, 1) }} {{ card.unit }}</span
+                >
+              </div>
+              <p class="insight-desc" style="margin-top: 4px">{{ card.description }}</p>
+            </div>
+          </div>
+          <div class="insight-footer">
+            <app-metric-quality [value]="card.quality" />
+            <div style="display: flex; gap: 8px">
+              <button
+                type="button"
+                class="button quiet"
+                style="font-size: 11px"
+                (click)="$event.stopPropagation(); inspectInsight.emit(card.insightKey)"
+              >
+                {{ 'action.details' | t }}
+              </button>
+              <a
+                [routerLink]="['/zones', card.scope.zoneId]"
+                [queryParams]="filter()"
+                class="button quiet"
+                style="font-size: 11px"
+                (click)="$event.stopPropagation()"
+              >
+                {{ 'Inspect zone' | t }} &rarr;
+              </a>
+            </div>
+          </div>
+        </article>
+      }
+    </div>
+  } @else {
+    <app-state
+      icon="overview"
+      [title]="'analytics.noInsights' | t"
+      [message]="'analytics.noInsightsDesc' | t"
+    />
+  }
+</section>

@@ -1,0 +1,185 @@
+<div class="kpi-strip">
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-amber"><app-icon name="warning" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.activeEpisodes' | t }}</span>
+        <span class="kpi-sub">{{
+          vm().effectiveActive > 0 ? ('Active' | t) : ('analytics.normal' | t)
+        }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num" [class.text-danger]="vm().effectiveActive > 0">{{
+      num(vm().effectiveActive)
+    }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-teal"><app-icon name="trendUp" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.peakUtilization' | t }}</span>
+        <span class="kpi-sub">{{ 'Peak occupancy' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      vm().maxPeakUtil != null ? num(vm().maxPeakUtil, 1) + '%' : ('N/A' | t)
+    }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-amber"><app-icon name="clock" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.warningBreaches' | t }}</span>
+        <span class="kpi-sub">{{ 'Warning' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{ formatSeconds(vm().totalWarnSec) }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon" style="color: #dc2626; background: #fee2e2">
+        <app-icon name="warning" />
+      </div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.criticalBreaches' | t }}</span>
+        <span class="kpi-sub">{{ 'Critical' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num" [class.text-danger]="vm().totalCritSec > 0">{{
+      formatSeconds(vm().totalCritSec)
+    }}</strong>
+  </div>
+</div>
+
+<section class="surface smart-card">
+  <div class="section-heading">
+    <div class="section-title-with-icon">
+      <app-icon name="warning" class="sec-accent-icon" />
+      <h2>{{ 'analytics.congestionEvolution' | t }}</h2>
+    </div>
+
+    <div style="display: flex; gap: 6px; flex-wrap: wrap">
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="metric() === 'averageOccupancy'"
+        (click)="metric.set('averageOccupancy'); chartType.set('')"
+      >
+        {{ 'Occupancy trend' | t }}
+      </button>
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="metric() === 'congestion'"
+        (click)="metric.set('congestion'); chartType.set('')"
+      >
+        {{ 'Congestion timeline' | t }}
+      </button>
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="metric() === 'utilization'"
+        (click)="metric.set('utilization'); chartType.set('')"
+      >
+        {{ 'Utilization' | t }}
+      </button>
+    </div>
+  </div>
+
+  @if (vm().zones.length > 1) {
+    <div class="chart-zone-selector" role="tablist" [attr.aria-label]="'analytics.selectZone' | t">
+      @for (z of vm().zones; track z.scope.zoneId) {
+        <button
+          type="button"
+          role="tab"
+          class="chart-zone-pill"
+          [class.active]="vm().activeZoneId === z.scope.zoneId"
+          [attr.aria-selected]="vm().activeZoneId === z.scope.zoneId"
+          (click)="selectZone.emit(z.scope.zoneId)"
+        >
+          {{ z.zoneName }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (chart().loading) {
+    <app-state [loading]="true" />
+  } @else if (chart().error) {
+    <app-state [error]="chart().error" (retry)="reloadChart.emit()" />
+  } @else if (chart().value; as chartVal) {
+    <app-visualization [value]="chartVal" />
+  } @else {
+    <app-state title="No eligible observations" />
+  }
+</section>
+
+@if (vm().history; as history) {
+  <section class="surface smart-card">
+    <div class="section-heading">
+      <div class="section-title-with-icon">
+        <app-icon name="clock" class="sec-accent-icon" />
+        <h2>{{ 'Congestion history' | t }}</h2>
+      </div>
+    </div>
+
+    @if (!history.episodes.items.length) {
+      <app-state icon="clock" [title]="'No eligible observations' | t" />
+    } @else {
+      <div class="table-scroll">
+        <app-table label="Congestion history">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'Status' | t }}</th>
+                <th scope="col">{{ 'Severity' | t }}</th>
+                <th scope="col">{{ 'Resolution reason' | t }}</th>
+                <th scope="col">{{ 'Quality' | t }}</th>
+                <th scope="col">{{ 'action.details' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of history.episodes.items; track e.id) {
+                <tr>
+                  <td>
+                    <span class="status-pill status-pill-{{ e.status.toLowerCase() }}">
+                      {{ e.status | t }}
+                    </span>
+                  </td>
+                  <td>{{ e.severity | t }}</td>
+                  <td>{{ e.resolutionReason }}</td>
+                  <td><app-metric-quality [value]="e.quality" /></td>
+                  <td>
+                    <button
+                      type="button"
+                      class="button quiet"
+                      style="padding: 2px 8px; font-size: 11px"
+                      (click)="inspectEpisode.emit(e.id)"
+                    >
+                      {{ 'action.inspect' | t }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-table>
+      </div>
+      <app-pagination
+        [page]="history.episodes.page"
+        [pages]="history.episodes.totalPages"
+        [total]="history.episodes.totalCount"
+        (changed)="pageChange.emit($event)"
+      />
+    }
+  </section>
+}

@@ -1,0 +1,14 @@
+<article class="metric" [attr.data-tone]="tone()">
+  <div class="metric-top">
+    <p>{{ label() | t }}</p>
+    @if (icon(); as iconName) {
+      <div class="metric-icon" [attr.data-tone]="tone()">
+        <app-icon [name]="iconName" />
+      </div>
+    }
+  </div>
+  <strong>{{ localizedValue() }}</strong>
+  @if (detail()) {
+    <span class="metric-detail">{{ detail() | t }}</span>
+  }
+</article>

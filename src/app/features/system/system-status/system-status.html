@@ -1,0 +1,237 @@
+<div class="health-dashboard">
+    @if (health.loading() && !health.hasCompletedCheck()) {
+      <app-state [loading]="true" />
+    } @else {
+      @if (health.state().isOutdated) {
+        <div class="notice warning" role="alert">
+          <app-icon name="warning" />
+          <p>{{ 'health.outdatedNotice' | t }}</p>
+        </div>
+      }
+
+      @if (health.state().reasonKey; as reasonKey) {
+        @if (health.state().overallStatus !== 'healthy' || health.state().mqttDisabled) {
+          <div
+            class="notice"
+            [class.warning]="health.state().overallStatus === 'degraded'"
+            [class.error]="health.state().overallStatus === 'unhealthy'"
+            role="alert"
+          >
+            <app-icon [name]="health.state().overallStatus === 'healthy' ? 'info' : 'warning'" />
+            <p>{{ reasonKey | t }}</p>
+          </div>
+        }
+      }
+
+      @if (health.state().liveDataMessageKey; as liveKey) {
+        <div
+          class="notice"
+          [class.warning]="health.state().liveDataStatus === 'degraded'"
+          role="status"
+        >
+          <app-icon [name]="health.state().liveDataStatus === 'degraded' ? 'warning' : 'info'" />
+          <p>{{ liveKey | t }}</p>
+        </div>
+      }
+
+      <section class="health-card">
+        <div class="health-card-header">
+          <div class="health-card-title-group">
+            <div class="health-card-icon">
+              <app-icon name="server" />
+            </div>
+            <h3>{{ 'system.coreServices' | t }}</h3>
+          </div>
+        </div>
+
+        <div class="health-kpi-grid">
+          <div class="health-kpi-tile">
+            <div class="health-tile-head">
+              <span class="health-tile-label">
+                <app-icon name="server" />
+                <span>{{ 'system.liveness' | t }}</span>
+              </span>
+              <app-status [value]="health.liveness()?.status" />
+            </div>
+          </div>
+
+          <div class="health-kpi-tile">
+            <div class="health-tile-head">
+              <span class="health-tile-label">
+                <app-icon name="check" />
+                <span>{{ 'system.readiness' | t }}</span>
+              </span>
+              <app-status [value]="health.readiness()?.status" />
+            </div>
+          </div>
+
+          <div class="health-kpi-tile">
+            <div class="health-tile-head">
+              <span class="health-tile-label">
+                <app-icon name="database" />
+                <span>{{ 'system.dbReadiness' | t }}</span>
+              </span>
+              <app-status [value]="health.readiness()?.database" />
+            </div>
+          </div>
+
+          <div class="health-kpi-tile">
+            <div class="health-tile-head">
+              <span class="health-tile-label">
+                <app-icon name="signal" />
+                <span>{{ 'system.mqttSub' | t }}</span>
+              </span>
+              <app-status
+                [value]="health.state().mqttDisabled ? 'MqttDisabled' : health.readiness()?.mqtt"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      @if (health.monitoring(); as status) {
+        <section class="health-card">
+          <div class="health-card-header">
+            <div class="health-card-title-group">
+              <div class="health-card-icon">
+                <app-icon name="pulse" />
+              </div>
+              <h3>{{ 'system.monitoringTitle' | t }}</h3>
+            </div>
+          </div>
+
+          <div class="sh-grid">
+            <div class="sh-donut-wrap">
+              <svg
+                viewBox="0 0 100 100"
+                class="sh-svg"
+                role="img"
+                [attr.aria-label]="'system.monitoringTitle' | t"
+              >
+                <circle cx="50" cy="50" r="38" fill="none" stroke="#f1f5f9" stroke-width="12" />
+                @for (s of telemetryMix().slices; track s.key) {
+                  @if (s.value > 0) {
+                    <circle
+                      cx="50"
+                      cy="50"
+                      r="38"
+                      fill="none"
+                      [attr.stroke]="s.color"
+                      stroke-width="12"
+                      [attr.stroke-dasharray]="s.dasharray"
+                      [attr.stroke-dashoffset]="s.dashoffset"
+                      transform="rotate(-90 50 50)"
+                    />
+                  }
+                }
+                <text x="50" y="49" text-anchor="middle" class="sh-tot">
+                  {{ num(status.registeredCameras) }}
+                </text>
+                <text x="50" y="63" text-anchor="middle" class="sh-sub">
+                  {{ 'Cameras' | t }}
+                </text>
+              </svg>
+
+              <div class="sh-leg">
+                @for (s of telemetryMix().slices; track s.key) {
+                  <div class="sh-row">
+                    <span class="sh-dot" [style.background]="s.color"></span>
+                    <span class="sh-lbl">{{ s.label | t }}</span>
+                    <div class="sh-track">
+                      <div
+                        class="sh-fill"
+                        [style.width.%]="s.percent"
+                        [style.background]="s.color"
+                      ></div>
+                    </div>
+                    <strong class="sh-val">{{ num(s.value) }}</strong>
+                  </div>
+                }
+              </div>
+            </div>
+
+            <div class="sh-side">
+              <div class="sh-cov">
+                <div class="sh-cov-head">
+                  <span>{{ 'system.regActiveCameras' | t }}</span>
+                  <strong
+                    >{{ num(status.activeCameras) }} / {{ num(status.registeredCameras) }} ({{
+                      num(activePercent(), 0)
+                    }}%)</strong
+                  >
+                </div>
+                <div class="sh-cov-bar" aria-hidden="true">
+                  <div class="sh-cov-fill" [style.width.%]="activePercent()"></div>
+                </div>
+              </div>
+
+              <div class="sh-meta-row">
+                <div class="telemetry-tile">
+                  <span class="health-tile-label">
+                    <app-icon name="signal" />
+                    <span>{{ 'MQTT enabled / subscribed' | t }}</span>
+                  </span>
+                  <div class="telemetry-badge-row">
+                    <span
+                      class="status-chip"
+                      [class.success]="status.mqttEnabled"
+                      [class.muted]="!status.mqttEnabled"
+                    >
+                      {{ status.mqttEnabled ? ('Enabled' | t) : ('Disabled' | t) }}
+                    </span>
+                    <span
+                      class="status-chip"
+                      [class.success]="status.mqttSubscribed"
+                      [class.muted]="!status.mqttSubscribed"
+                    >
+                      {{ status.mqttSubscribed ? ('Subscribed' | t) : ('Not subscribed' | t) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="telemetry-tile">
+                  <span class="health-tile-label">
+                    <app-icon name="calendar" />
+                    <span>{{ 'Monitoring checked at' | t }}</span>
+                  </span>
+                  <span class="health-date">{{ date(status.checkedAtUtc) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      }
+
+      @if (health.monitoringError()) {
+        <div class="notice warning" role="alert">
+          <app-icon name="warning" />
+          <p>
+            {{
+              'Monitoring status is unavailable. Any displayed counts are from the last successful check.'
+                | t
+            }}
+          </p>
+        </div>
+      }
+
+      <div class="sh-audit">
+        <span class="sh-audit-group">
+          <app-icon name="clock" />
+          <span>{{ 'health.lastSuccessful' | t }}: {{ date(health.state().lastCheckedAt) }}</span>
+        </span>
+        <span class="sh-audit-group">
+          <app-icon name="refresh" />
+          <span>{{ 'health.lastAttempted' | t }}: {{ date(health.state().lastAttemptedAt) }}</span>
+        </span>
+      </div>
+    }
+
+    @if (!isPage()) {
+      <div class="dialog-actions">
+        <button class="button secondary" [disabled]="health.loading()" (click)="refresh()">
+          <app-icon name="refresh" />
+          <span>{{ 'action.refresh' | t }}</span>
+        </button>
+      </div>
+    }
+  </div>

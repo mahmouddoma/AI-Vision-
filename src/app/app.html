@@ -7,7 +7,9 @@
       }
       <a
         [routerLink]="item.path"
-        [queryParamsHandling]="item.path === '/' || item.path.startsWith('/analytics') ? 'preserve' : null"
+        [queryParamsHandling]="
+          item.path === '/' || item.path.startsWith('/analytics') ? 'preserve' : null
+        "
         routerLinkActive="nav-active"
         [routerLinkActiveOptions]="{ exact: item.path === '/' }"
         ariaCurrentWhenActive="page"
@@ -112,7 +114,7 @@
         (click)="statusOpen.set(true)"
         [attr.aria-label]="'Open system status' | t"
         [attr.title]="
-          (health.state().reasonKey || 'health.status.' + health.state().overallStatus) | t
+          health.state().reasonKey || 'health.status.' + health.state().overallStatus | t
         "
       >
         <span

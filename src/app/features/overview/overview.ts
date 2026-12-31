@@ -1,4 +1,4 @@
-import { LocalizedFormat } from '../../core/localized-format';
+import { LocalizedFormat } from '@core/i18n/localized-format.service';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -13,10 +13,10 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Subject, auditTime, forkJoin, of, switchMap, takeUntil } from 'rxjs';
 import { gsap } from 'gsap';
-import { Api } from '../../core/api';
-import { AppContext } from '../../core/context';
-import { FeedState, Realtime } from '../../core/realtime';
-import { calculateLiveOccupancy, describeLiveOccupancy } from '../../core/live-occupancy';
+import { Api } from '@core/http/api.service';
+import { AppContext } from '@core/state/app-context.service';
+import { FeedState, Realtime } from '@core/state/realtime.service';
+import { calculateLiveOccupancy, describeLiveOccupancy } from '@core/utils/live-occupancy';
 import {
   ReportSlice,
   allSlicesFailed,
@@ -24,15 +24,15 @@ import {
   loadingSlice,
   resolveSlice,
   safeReport,
-} from '../../core/report-request';
-import { OccupancyReport, OverviewReport, ReportFilter } from '../../core/models';
-import { ReportFilters } from '../analytics/report-filters';
-import { Icon } from '../../ui/icon';
-import { StateView } from '../../ui/feedback';
-import { Chart, ChartPoint } from '../../ui/chart';
-import { Quality } from '../../ui/quality';
-import { Status } from '../../ui/status';
-import { TranslatePipe } from '../../core/i18n';
+} from '@core/utils/report-request';
+import { OccupancyReport, OverviewReport, ReportFilter } from '@core/models';
+import { ReportFilters } from '@shared/components/report-filters/report-filters';
+import { Icon } from '@shared/components/icon/icon';
+import { StateView } from '@shared/components/state-view/state-view';
+import { Chart, ChartPoint } from '@shared/components/chart/chart';
+import { Quality } from '@shared/components/quality/quality';
+import { Status } from '@shared/components/status/status';
+import { TranslatePipe } from '@core/i18n/translate.pipe';
 
 interface DonutSlice {
   key: string;
@@ -144,8 +144,8 @@ export class Overview {
         period.timeBasis === 'sourceTime'
           ? this.format.sourceTime(b.period.startSourceTimeMs)
           : this.format.timestamp(b.period.startUtc, period.timeZoneId),
-      value: b.dataQuality.kind === 'InsufficientData' ? null : (b.traffic?.arrivals ?? 0),
-      secondary: b.dataQuality.kind === 'InsufficientData' ? null : (b.traffic?.departures ?? 0),
+      value: b.dataQuality.kind === 'InsufficientData' ? null : (b.traffic?.arrivals ?? null),
+      secondary: b.dataQuality.kind === 'InsufficientData' ? null : (b.traffic?.departures ?? null),
       quality: b.dataQuality,
     }));
   });
@@ -159,8 +159,8 @@ export class Overview {
         period.timeBasis === 'sourceTime'
           ? this.format.sourceTime(b.period.startSourceTimeMs)
           : this.format.timestamp(b.period.startUtc, period.timeZoneId),
-      value: b.dataQuality.kind === 'InsufficientData' ? null : (b.traffic?.entries ?? 0),
-      secondary: b.dataQuality.kind === 'InsufficientData' ? null : (b.traffic?.exits ?? 0),
+      value: b.dataQuality.kind === 'InsufficientData' ? null : (b.traffic?.entries ?? null),
+      secondary: b.dataQuality.kind === 'InsufficientData' ? null : (b.traffic?.exits ?? null),
       quality: b.dataQuality,
     }));
   });

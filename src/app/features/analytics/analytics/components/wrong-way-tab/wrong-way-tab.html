@@ -1,0 +1,89 @@
+@if (report(); as report) {
+<div class="kpi-strip">
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-blue"><app-icon name="warning" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'Wrong-way in' | t }}</span>
+        <span class="kpi-sub">{{ 'direction' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      hasWrongWayData() ? num(report.wrongWayIn) : ('N/A' | t)
+    }}</strong>
+    <span class="kpi-desc">{{ 'Inward direction violations' | t }}</span>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-teal"><app-icon name="warning" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'Wrong-way out' | t }}</span>
+        <span class="kpi-sub">{{ 'direction' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      hasWrongWayData() ? num(report.wrongWayOut) : ('N/A' | t)
+    }}</strong>
+    <span class="kpi-desc">{{ 'Outward direction violations' | t }}</span>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-purple"><app-icon name="bolt" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'Wrong-way events' | t }}</span>
+        <span class="kpi-sub">{{ 'totals' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      hasWrongWayData() ? num(report.wrongWayEvents) : ('N/A' | t)
+    }}</strong>
+    <span class="kpi-desc">{{ 'No violation percentage inferred' | t }}</span>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-green"><app-icon name="zones" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'Highest zone' | t }}</span>
+        <span class="kpi-sub">{{ 'highest count' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      report.highestWrongWayZone?.zoneName || ('N/A' | t)
+    }}</strong>
+    <span class="kpi-desc">{{ 'Most affected area' | t }}</span>
+  </div>
+</div>
+
+<div class="analytics-chart-grid">
+  @for (zone of report.zones; track zone.zoneId) {
+    <div class="analytics-chart-card">
+      <div class="section-heading">
+        <h2>{{ zone.zoneName }}</h2>
+        <app-quality [value]="zone.dataQuality" />
+      </div>
+      <p class="cell-sub">
+        {{ num(zone.traffic.wrongWayIn) }} {{ 'inward ·' | t }}
+        {{ num(zone.traffic.wrongWayOut) }} {{ 'outward ·' | t }}
+        {{ num(zone.traffic.wrongWayEvents) }} {{ 'total events' | t }}
+      </p>
+      <app-chart
+        kind="groupedBar"
+        palette="rose"
+        [title]="zone.zoneName + (' · Wrong-way movement' | t)"
+        [points]="points(zone.series, report.period, 'wrong-way')"
+        [primaryLabel]="'Wrong-way in' | t"
+        [secondaryLabel]="'Wrong-way out' | t"
+      />
+    </div>
+  }
+</div>
+}

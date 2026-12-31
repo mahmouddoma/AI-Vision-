@@ -1,0 +1,30 @@
+@if (value(); as q) {
+  <details class="quality">
+    <summary>
+      {{ q.provenance | t }} · {{ num(q.coveragePercent, 1) }}%
+      @if (q.isStale) {
+        · {{ 'Stale' | t }}
+      }
+      @if (q.isPartial) {
+        · {{ 'Partial data' | t }}
+      }
+    </summary>
+    <dl class="quality-details">
+      <div>
+        <dt>{{ 'Samples' | t }}</dt>
+        <dd>{{ num(q.sampleCount) }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Observed seconds' | t }}</dt>
+        <dd>{{ num(q.coveredSeconds, 1) }}</dd>
+      </div>
+      <div>
+        <dt>{{ 'Gaps / resets / baselines' | t }}</dt>
+        <dd>{{ q.gapCount }} / {{ q.resetCount }} / {{ q.baselineCount }}</dd>
+      </div>
+    </dl>
+    @for (warning of q.warningCodes; track warning) {
+      <p>{{ warning }}</p>
+    }
+  </details>
+}

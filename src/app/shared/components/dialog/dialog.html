@@ -1,0 +1,34 @@
+<dialog
+  #dialog
+  aria-labelledby="dialog-title"
+  (keydown)="trapFocus($event)"
+  (cancel)="cancel($event)"
+  (close)="closed.emit()"
+>
+  <header class="dialog-header">
+    <div class="dialog-header-info">
+      @if (resolvedIcon(); as ic) {
+        <div class="dialog-icon-badge" aria-hidden="true">
+          <app-icon [name]="ic" />
+        </div>
+      }
+      <div class="dialog-header-text">
+        <h2 id="dialog-title" class="dialog-title">{{ title() }}</h2>
+        @if (subtitle()) {
+          <p class="dialog-subtitle">{{ subtitle() }}</p>
+        }
+      </div>
+    </div>
+    <button
+      class="dialog-close-btn icon-button"
+      [attr.aria-label]="'Close dialog' | t"
+      [disabled]="busy()"
+      (click)="dismiss()"
+    >
+      <app-icon name="close" />
+    </button>
+  </header>
+  <div class="dialog-body">
+    <ng-content />
+  </div>
+</dialog>

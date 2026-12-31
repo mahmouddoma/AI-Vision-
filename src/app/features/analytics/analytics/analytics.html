@@ -1,0 +1,254 @@
+<div class="stack">
+  <section class="analytics-command-bar">
+    <div class="analytics-cmd-top">
+      <div class="analytics-cmd-title">
+        <div class="page-title-badge" aria-hidden="true">
+          <app-icon name="chart" />
+        </div>
+        <h1>{{ 'analytics.title' | t }}</h1>
+      </div>
+      <div class="analytics-cmd-actions">
+        <nav class="subnav-pills" [attr.aria-label]="'Smart analytics' | t">
+          <a
+            routerLink="/analytics/flow"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="chart" />
+            <span>{{ 'Flow rate' | t }}</span>
+          </a>
+          <a
+            routerLink="/analytics/congestion"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="warning" />
+            <span>{{ 'Congestion' | t }}</span>
+          </a>
+          <a
+            routerLink="/analytics/distribution"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="pulse" />
+            <span>{{ 'Dwell distribution' | t }}</span>
+          </a>
+          <a
+            routerLink="/analytics/quality"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="signal" />
+            <span>{{ 'Data quality' | t }}</span>
+          </a>
+          <a
+            routerLink="/analytics/insights"
+            routerLinkActive="active-subnav"
+            queryParamsHandling="preserve"
+            class="subnav-pill"
+          >
+            <app-icon name="overview" />
+            <span>{{ 'Insights' | t }}</span>
+          </a>
+        </nav>
+        <button
+          class="button secondary header-refresh-btn"
+          [disabled]="loading() || !filter()"
+          (click)="reload()"
+        >
+          <app-icon name="refresh" />{{ 'action.refresh' | t }}
+        </button>
+      </div>
+    </div>
+
+    <app-report-filters
+      [busy]="loading()"
+      [defaultExpanded]="false"
+      (changed)="filter.set($event)"
+    />
+
+    <div class="analytics-cmd-tabs">
+      <div
+        class="tabs analytics-tabs"
+        role="tablist"
+        [attr.aria-label]="'Analytics reports' | t"
+        (keydown)="onTabsKey($event)"
+      >
+        @for (item of tabs; track item.key) {
+          <button
+            role="tab"
+            [id]="'tab-' + item.key"
+            aria-controls="analytics-panel"
+            [attr.aria-selected]="tab() === item.key"
+            [attr.tabindex]="tab() === item.key ? 0 : -1"
+            (click)="tab.set(item.key)"
+          >
+            <app-icon [name]="item.icon" />
+            <span>{{ item.translationKey | t }}</span>
+          </button>
+        }
+      </div>
+
+      @if (period(); as period) {
+        <span class="analytics-period-chip">
+          <app-icon [name]="period.sourceType === 'video_file' ? 'film' : 'calendar'" />
+          @if (period.from && period.to) {
+            <span dir="ltr"
+              >{{ date(period.from, period.timeZoneId) }} &rarr;
+              {{ date(period.to, period.timeZoneId) }}</span
+            >
+          } @else {
+            <span dir="ltr"
+              >{{ sourceTime(period.fromSourceTimeMs) }} &rarr;
+              {{ sourceTime(period.toSourceTimeMs) }}</span
+            >
+          }
+          <span>&bull;</span>
+          <span>{{ period.interval | t }}</span>
+        </span>
+      }
+    </div>
+  </section>
+
+  <section
+    id="analytics-panel"
+    role="tabpanel"
+    [attr.aria-labelledby]="'tab-' + tab()"
+    class="stack"
+  >
+    @if (tab() === 'rankings') {
+      <div class="toolbar analytics-toolbar">
+        <div class="field analytics-metric-field">
+          <label for="ranking-metric">
+            <app-icon name="chart" />
+            <span>{{ 'Rank zones by' | t }}</span>
+          </label>
+          <select
+            id="ranking-metric"
+            [value]="metric()"
+            (change)="metric.set($any($event.target).value)"
+          >
+            @for (option of metricOptions; track option[0]) {
+              <option [value]="option[0]">{{ option[1] | t }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+    @if (tab() === 'dwell') {
+      <div class="toolbar analytics-toolbar">
+        <div class="field analytics-metric-field">
+          <label for="dwell-metric">
+            <app-icon name="stopwatch" />
+            <span>{{ 'Dwell ranking metric' | t }}</span>
+          </label>
+          <select
+            id="dwell-metric"
+            [value]="dwellMetric()"
+            (change)="dwellMetric.set($any($event.target).value)"
+          >
+            <option value="estimatedAverageDwell">{{ 'Estimated historical average' | t }}</option>
+            <option value="reportedAverageDwell">{{ 'Latest reported average' | t }}</option>
+            <option value="longestActiveDwell">{{ 'Longest active dwell' | t }}</option>
+          </select>
+        </div>
+      </div>
+    }
+
+    @if (loading()) {
+      <section class="surface">
+        <app-state [loading]="true" />
+      </section>
+    } @else if (allFailed()) {
+      <section class="surface" data-testid="analytics-all-failed">
+        <app-state [error]="primaryError()" (retry)="reload()" />
+      </section>
+    } @else if (!filter()) {
+      <section class="surface">
+        <app-state
+          icon="filters"
+          [title]="'Choose your report scope' | t"
+          [message]="'Select a source and apply a valid time range to explore your data.' | t"
+        />
+      </section>
+    } @else if (empty()) {
+      <section class="surface">
+        <app-state
+          icon="chart"
+          [title]="'No eligible observations' | t"
+          [message]="
+            'There is not enough data for this report. Try another period or source; unknown values are not zero.'
+              | t
+          "
+        />
+      </section>
+    } @else {
+      @if (partialFailure()) {
+        <div class="notice warning" role="alert" data-testid="analytics-partial-banner">
+          <app-icon name="warning" />
+          <p>{{ 'report.partialResults' | t }}</p>
+        </div>
+      }
+
+      @if (tab() === 'rankings' || tab() === 'dwell') {
+        <app-analytics-rankings-tab
+          [mode]="tab() === 'dwell' ? 'dwell' : 'rankings'"
+          [rankingsSlice]="rankingsSlice()"
+          (selectZone)="selectedZone.set($event)"
+          (retry)="retryReport('rankings')"
+        />
+      }
+
+      @if (tab() === 'occupancy') {
+        <app-analytics-occupancy-tab
+          [occupancySlice]="occupancySlice()"
+          [peaksSlice]="peaksSlice()"
+          [utilizationSlice]="utilizationSlice()"
+          [period]="period()"
+          (selectZone)="selectedZone.set($event)"
+          (retry)="retryReport($event)"
+        />
+      }
+
+      @if (tab() === 'traffic') {
+        <app-analytics-traffic-tab
+          [trafficSlice]="trafficSlice()"
+          [trendsSlice]="trendsSlice()"
+          (retry)="retryReport($event)"
+        />
+      }
+
+      @if (tab() === 'dwell') {
+        <app-analytics-dwell-tab
+          [dwellSlice]="dwellSlice()"
+          (selectZone)="selectedZone.set($event)"
+          (retry)="retryReport('dwell')"
+        />
+      }
+
+      @if (tab() === 'wrong-way' && wrongWaySlice().data; as report) {
+        <app-analytics-wrong-way-tab [report]="report" />
+      }
+
+      @if (tab() === 'staff' && staffSlice().data; as report) {
+        <app-analytics-staff-tab [report]="report" />
+      }
+    }
+  </section>
+
+  @if (selectedZone()) {
+    <app-analytics-zone-analysis-panel
+      [zoneSummarySlice]="zoneSummarySlice()"
+      [zoneSeriesSlice]="zoneSeriesSlice()"
+      [period]="period()"
+      [zoneLoading]="zoneLoading()"
+      [zoneAllFailed]="zoneAllFailed()"
+      (closed)="selectedZone.set(null)"
+      (retry)="retryZoneReport($event)"
+    />
+  }
+</div>

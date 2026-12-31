@@ -1,0 +1,184 @@
+<div class="kpi-strip">
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-teal"><app-icon name="camera" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.reportingCameras' | t }}</span>
+        <span class="kpi-sub">{{ 'filters.fresh' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num" dir="ltr">{{ vm().freshCount }} / {{ vm().totalCount }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-green"><app-icon name="signal" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.avgFps' | t }}</span>
+        <span class="kpi-sub">{{ 'FPS (Processing)' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      vm().avgFps != null ? num(vm().avgFps, 1) : ('N/A' | t)
+    }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-amber"><app-icon name="warning" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.totalMissingSeq' | t }}</span>
+        <span class="kpi-sub">{{ 'Missing sequences' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num" [class.text-danger]="vm().totalMissing > 0">{{
+      num(vm().totalMissing)
+    }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-blue"><app-icon name="clock" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.avgLatency' | t }}</span>
+        <span class="kpi-sub">{{ 'Source to receipt' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      vm().avgLatency != null ? num(vm().avgLatency, 1) + 'ms' : ('N/A' | t)
+    }}</strong>
+  </div>
+</div>
+
+<section class="surface smart-card">
+  <div class="section-heading">
+    <div class="section-title-with-icon">
+      <app-icon name="signal" class="sec-accent-icon" />
+      <h2>{{ 'analytics.qualityTimeline' | t }}</h2>
+    </div>
+
+    <div style="display: flex; gap: 6px; flex-wrap: wrap">
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="metric() === 'fps'"
+        (click)="metric.set('fps'); chartType.set('')"
+      >
+        {{ 'fps' | t }}
+      </button>
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="metric() === 'missingSequences'"
+        (click)="metric.set('missingSequences'); chartType.set('')"
+      >
+        {{ 'Missing sequences' | t }}
+      </button>
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="metric() === 'dataQualityTimeline'"
+        (click)="metric.set('dataQualityTimeline'); chartType.set('')"
+      >
+        {{ 'Data quality' | t }}
+      </button>
+    </div>
+  </div>
+
+  @if (chart().loading) {
+    <app-state [loading]="true" />
+  } @else if (chart().error) {
+    <app-state [error]="chart().error" (retry)="reloadChart.emit()" />
+  } @else if (chart().value; as chartVal) {
+    <app-visualization [value]="chartVal" />
+  } @else {
+    <app-state title="No eligible observations" />
+  }
+</section>
+
+<section class="surface smart-card">
+  <div class="section-heading">
+    <div class="section-title-with-icon">
+      <app-icon name="camera" class="sec-accent-icon" />
+      <h2>{{ 'analytics.cameraQualityLog' | t }}</h2>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+      @if (!vm().rejections.length) {
+        <span class="status-pill status-pill-resolved">
+          {{ 'No pipeline rejections observed in this window.' | t }}
+        </span>
+      } @else {
+        <span class="status-pill status-pill-active">
+          {{ 'analytics.pipelineRejections' | t }}: {{ vm().rejections.length }}
+        </span>
+      }
+      <input
+        id="quality-camera-search"
+        name="cameraSearch"
+        type="search"
+        class="table-search-input"
+        [attr.aria-label]="'action.search' | t"
+        [placeholder]="'action.search' | t"
+        [ngModel]="cameraSearch()"
+        (ngModelChange)="cameraSearch.set($event)"
+      />
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <app-table label="Camera quality">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'analytics.cameraName' | t }}</th>
+            <th scope="col">{{ 'Status' | t }}</th>
+            <th scope="col">{{ 'Latest FPS' | t }}</th>
+            <th scope="col">{{ 'analytics.avgFps' | t }}</th>
+            <th scope="col">{{ 'Missing sequences' | t }}</th>
+            <th scope="col">{{ 'Source to receipt' | t }}</th>
+            <th scope="col">{{ 'action.details' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of vm().filteredCameraRows; track c.camera.scope.cameraId) {
+            <tr>
+              <th scope="row">
+                <span style="font-weight: 700; color: var(--ink)">{{ c.name }}</span>
+              </th>
+              <td>
+                <span class="freshness-chip">{{ c.freshness | t }}</span>
+              </td>
+              <td>
+                <strong>{{ num(c.latestFps, 1) }}</strong>
+              </td>
+              <td>{{ num(c.avgFps, 1) }}</td>
+              <td>
+                <span [class.text-danger]="c.totalMissing > 0">{{ num(c.totalMissing) }}</span>
+              </td>
+              <td>{{ c.avgLatency != null ? num(c.avgLatency, 1) + 'ms' : ('N/A' | t) }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="button quiet"
+                  style="padding: 2px 8px; font-size: 11px"
+                  (click)="inspectCamera.emit(c.camera.scope.cameraId!)"
+                >
+                  {{ 'action.inspect' | t }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-table>
+  </div>
+  @if (!vm().filteredCameraRows.length) {
+    <app-state title="No eligible observations" />
+  }
+</section>

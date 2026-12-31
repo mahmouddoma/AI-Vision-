@@ -1,0 +1,26 @@
+<nav class="pagination" [attr.aria-label]="'Pagination' | t">
+  <span
+    >{{ total() }} {{ 'pagination.records' | t }} · {{ 'pagination.page' | t }} {{ page() }}
+    {{ 'pagination.of' | t }} {{ pages() || 1 }}</span
+  >
+  <div class="button-group">
+    <button
+      class="icon-button"
+      [attr.aria-label]="'pagination.prev' | t"
+      [title]="'pagination.prev' | t"
+      [disabled]="busy() || page() <= 1"
+      (click)="changed.emit(page() - 1)"
+    >
+      <app-icon name="left" />
+    </button>
+    <button
+      class="icon-button"
+      [attr.aria-label]="'pagination.next' | t"
+      [title]="'pagination.next' | t"
+      [disabled]="busy() || page() >= pages()"
+      (click)="changed.emit(page() + 1)"
+    >
+      <app-icon name="right" />
+    </button>
+  </div>
+</nav>

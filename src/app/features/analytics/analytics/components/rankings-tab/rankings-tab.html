@@ -1,0 +1,60 @@
+@if (rankingsSlice().status === 'loading') {
+  <section class="surface">
+    <app-state [loading]="true" />
+  </section>
+} @else if (rankingsSlice().error) {
+  <section class="surface" data-testid="rankings-error">
+    <app-state [error]="rankingsSlice().error" (retry)="retry.emit()" />
+  </section>
+} @else if (rankingsSlice().data; as report) {
+  @if (report.items.length) {
+    <section class="surface stack">
+      <div class="section-heading">
+        <h2>{{ mode() === 'dwell' ? ('Dwell ranking' | t) : ('Zone ranking' | t) }}</h2>
+      </div>
+      <app-chart
+        kind="groupedBar"
+        [palette]="mode() === 'dwell' ? 'indigo' : 'sky'"
+        [title]="mode() === 'dwell' ? ('Dwell ranking' | t) : ('Zone ranking' | t)"
+        [points]="rankingPoints()"
+        [primaryLabel]="report.unit | t"
+      />
+      <app-table [label]="'Zone rankings' | t"
+        ><table>
+          <caption class="visually-hidden">
+            {{
+              'Zone rankings and data quality' | t
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{{ 'Rank' | t }}</th>
+              <th scope="col">{{ 'Zone' | t }}</th>
+              <th scope="col">{{ 'Value (' | t }}{{ report.unit | t }})</th>
+              <th scope="col">{{ 'Data quality' | t }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of report.items; track item.zoneId) {
+              <tr>
+                <td>{{ item.rank }}</td>
+                <th scope="row">
+                  <button class="button quiet" (click)="selectZone.emit(item.zoneId)">
+                    {{ item.zoneName }} <app-icon name="right" />
+                  </button>
+                </th>
+                <td>
+                  {{
+                    item.dataQuality.kind === 'InsufficientData'
+                      ? ('N/A' | t)
+                      : num(item.value, 1)
+                  }}
+                </td>
+                <td><app-quality [value]="item.dataQuality" /></td>
+              </tr>
+            }
+          </tbody></table
+      ></app-table>
+    </section>
+  }
+}

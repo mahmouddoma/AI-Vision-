@@ -1,0 +1,213 @@
+/* Contextual Drawer / Bottom Sheet */
+.app-drawer-dialog {
+  position: fixed;
+  inset-block-start: 0;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  inset-inline-start: auto;
+  margin: 0;
+  width: min(480px, 92vw);
+  max-width: 92vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: none;
+  border-radius: 0;
+  border-start-start-radius: 18px;
+  border-end-start-radius: 18px;
+  border-inline-start: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: -12px 0 40px rgba(15, 35, 49, 0.18);
+  padding: 0;
+  overflow: hidden;
+  z-index: 1050;
+}
+:host-context([dir='rtl']) .app-drawer-dialog,
+:host-context(:lang(ar)) .app-drawer-dialog {
+  box-shadow: 12px 0 40px rgba(15, 35, 49, 0.18);
+}
+.app-drawer-dialog[open] {
+  animation: drawerSlideIn 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes drawerSlideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+:host-context([dir='rtl']) .app-drawer-dialog[open],
+:host-context(:lang(ar)) .app-drawer-dialog[open] {
+  animation-name: drawerSlideInRtl;
+}
+@keyframes drawerSlideInRtl {
+  from {
+    transform: translateX(-100%);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.app-drawer-dialog::backdrop {
+  background: rgba(15, 35, 49, 0.48);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: fadeIn 220ms ease;
+}
+.drawer-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: #f8fbfc;
+}
+.drawer-sheet-handle {
+  display: none;
+}
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 18px 22px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbfc 100%);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.drawer-header-info {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.drawer-icon-badge {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(8, 127, 123, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.drawer-tone-warning .drawer-icon-badge {
+  background: #fef3c7;
+  color: #b45309;
+  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.22);
+}
+.drawer-tone-danger .drawer-icon-badge {
+  background: #fee2e2;
+  color: #b91c1c;
+  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.2);
+}
+.drawer-tone-info .drawer-icon-badge {
+  background: #e0f2fe;
+  color: #0369a1;
+  box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.2);
+}
+.drawer-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.drawer-title {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 750;
+  color: var(--ink);
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drawer-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.drawer-body {
+  padding: 20px 22px 24px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.drawer-body > * {
+  animation: drawerContentReveal 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.drawer-body > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+.drawer-body > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+@keyframes drawerContentReveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.drawer-footer {
+  padding: 14px 22px;
+  background: #ffffff;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+  box-shadow: 0 -4px 16px rgba(15, 35, 49, 0.04);
+}
+
+@media (max-width: 767px) {
+  .app-drawer-dialog {
+    inset-block-start: auto;
+    inset-block-end: 0;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 88dvh;
+    border-radius: 20px 20px 0 0;
+    border-inline: none;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -10px 36px rgba(15, 35, 49, 0.22);
+  }
+  .app-drawer-dialog[open],
+  :host-context([dir='rtl']) .app-drawer-dialog[open],
+  :host-context(:lang(ar)) .app-drawer-dialog[open] {
+    animation: drawerSheetUp 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .drawer-sheet-handle {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    margin: 10px auto 2px;
+    flex-shrink: 0;
+  }
+  @keyframes drawerSheetUp {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+}

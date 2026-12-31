@@ -1,0 +1,321 @@
+<app-drawer
+  [open]="drawerOpen()"
+  [title]="
+    drawerType() === 'zone'
+      ? (selectedZoneForDrawer()?.zoneName ?? ('Zone' | t))
+      : drawerType() === 'camera'
+        ? (qualityVm()?.selectedCamera?.cameraName ?? ('Camera' | t))
+        : drawerType() === 'episode'
+          ? ('Congestion episode' | t)
+          : ('Insights' | t)
+  "
+  [subtitle]="'analytics.inspectDetails' | t"
+  [icon]="
+    drawerType() === 'zone'
+      ? 'zones'
+      : drawerType() === 'camera'
+        ? 'camera'
+        : drawerType() === 'episode'
+          ? 'warning'
+          : 'overview'
+  "
+  [tone]="
+    drawerType() === 'episode'
+      ? 'warning'
+      : drawerType() === 'insight'
+        ? insightsVm()?.selectedInsight?.severity?.toLowerCase() === 'critical'
+          ? 'danger'
+          : insightsVm()?.selectedInsight?.severity?.toLowerCase() === 'warning'
+            ? 'warning'
+            : 'info'
+        : 'accent'
+  "
+  [hasFooter]="true"
+  (closed)="closed.emit()"
+>
+  @if (drawerType() === 'zone' && selectedZoneForDrawer(); as z) {
+    <div class="drawer-hero">
+      <div class="drawer-hero-top">
+        <h3 class="drawer-hero-title">{{ z.zoneName }}</h3>
+      </div>
+      <span class="drawer-hero-id" dir="ltr">{{ z.scope.zoneId }}</span>
+    </div>
+
+    @if ('total' in z) {
+      <section class="drawer-section">
+        <h4 class="drawer-section-title">{{ 'Metrics' | t }}</h4>
+        <div class="drawer-detail-grid">
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'Arrival rate' | t }}</span>
+            <span class="drawer-prop-val">{{ num(z.effectiveArrivalsRate, 2) }}</span>
+          </div>
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'Departure rate' | t }}</span>
+            <span class="drawer-prop-val">{{ num(z.effectiveDeparturesRate, 2) }}</span>
+          </div>
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'Traffic balance' | t }}</span>
+            <span class="drawer-prop-val">{{ num(z.total.trafficBalance, 0) }}</span>
+          </div>
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'Peak occupancy' | t }}</span>
+            <span class="drawer-prop-val">{{ num(z.total.peakOccupancy, 0) }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="drawer-section">
+        <h4 class="drawer-section-title">{{ 'Quality' | t }}</h4>
+        <div class="drawer-quality-card">
+          <app-metric-quality [value]="z.total.quality" />
+        </div>
+      </section>
+    } @else if ('activeQuality' in z) {
+      <section class="drawer-section">
+        <h4 class="drawer-section-title">{{ 'Metrics' | t }}</h4>
+        <div class="drawer-detail-grid">
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'analytics.avgDwell' | t }}</span>
+            <span class="drawer-prop-val">{{
+              formatSeconds(z.estimatedCompletedAverageDwellSeconds)
+            }}</span>
+          </div>
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'analytics.longestActive' | t }}</span>
+            <span class="drawer-prop-val">{{ formatSeconds(z.longestActiveDwellSeconds) }}</span>
+          </div>
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'Active / long stays' | t }}</span>
+            <span class="drawer-prop-val"
+              >{{ num(z.activeCount) }} / {{ num(z.longStayActiveCount) }}</span
+            >
+          </div>
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'Estimated completed visits' | t }}</span>
+            <span class="drawer-prop-val">{{ num(z.estimatedCompletedCount) }}</span>
+          </div>
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'Uncertain visits' | t }}</span>
+            <span class="drawer-prop-val">{{ num(z.uncertainCount) }}</span>
+          </div>
+        </div>
+      </section>
+
+      @if (z.estimatedCompletedBins?.length || z.activeBins?.length) {
+        <section class="drawer-section">
+          <h4 class="drawer-section-title">{{ 'analytics.dwellHistogram' | t }}</h4>
+          <div class="table-scroll">
+            <app-table [label]="z.zoneName">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{{ 'analytics.binRange' | t }}</th>
+                    <th scope="col">{{ 'analytics.completedVisits' | t }}</th>
+                    <th scope="col">{{ 'analytics.activeVisits' | t }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (
+                    b of (z.estimatedCompletedBins?.length
+                      ? z.estimatedCompletedBins
+                      : z.activeBins) ?? [];
+                    track $index
+                  ) {
+                    <tr>
+                      <th scope="row" dir="ltr">
+                        {{
+                          b.upperSeconds != null
+                            ? b.lowerSeconds + '–' + b.upperSeconds + 's'
+                            : '>' + b.lowerSeconds + 's'
+                        }}
+                      </th>
+                      <td>{{ num(z.estimatedCompletedBins?.[$index]?.count) }}</td>
+                      <td>{{ num(z.activeBins?.[$index]?.count) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </app-table>
+          </div>
+        </section>
+      }
+
+      <section class="drawer-section">
+        <h4 class="drawer-section-title">{{ 'Active / completed quality' | t }}</h4>
+        <div class="drawer-quality-card quality-pair">
+          <app-metric-quality [value]="z.activeQuality" />
+          <app-metric-quality [value]="z.completedQuality" />
+        </div>
+      </section>
+    }
+  }
+
+  @if (drawerType() === 'camera' && qualityVm(); as qVm) {
+    @if (qVm.selectedCamera; as cam) {
+      <div class="drawer-hero">
+        <div class="drawer-hero-top">
+          <h3 class="drawer-hero-title">{{ cam.cameraName }}</h3>
+          <span class="freshness-chip">{{ cam.freshness | t }}</span>
+        </div>
+      </div>
+
+      <section class="drawer-section">
+        <div class="drawer-detail-grid">
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'Latest FPS' | t }}</span>
+            <span class="drawer-prop-val">{{ num(cam.latestProcessingFps, 1) }}</span>
+          </div>
+          <div class="drawer-prop">
+            <span class="drawer-prop-label">{{ 'analytics.bucketsCount' | t }}</span>
+            <span class="drawer-prop-val">{{ cam.buckets.length }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="drawer-section">
+        <h4 class="drawer-section-title">{{ 'analytics.cameraBuckets' | t }}</h4>
+        <div class="table-scroll">
+          <app-table [label]="cam.cameraName">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{{ 'Period' | t }}</th>
+                  <th scope="col">{{ 'fps' | t }}</th>
+                  <th scope="col">{{ 'Missing sequences' | t }}</th>
+                  <th scope="col">{{ 'Source to receipt' | t }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (b of qVm.paginatedBuckets; track $index) {
+                  <tr>
+                    <th scope="row">
+                      {{
+                        qVm.report.period.timeBasis === 'sourceTime'
+                          ? format.sourceTime(b.period.startSourceTimeMs)
+                          : format.timestamp(b.period.startUtc, qVm.report.period.timeZoneId)
+                      }}
+                    </th>
+                    <td>{{ num(b.averageFps, 1) }}</td>
+                    <td>{{ num(b.missingSequences) }}</td>
+                    <td>
+                      {{
+                        b.averageSourceToReceiptMs != null
+                          ? num(b.averageSourceToReceiptMs, 1) + 'ms'
+                          : ('N/A' | t)
+                      }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </app-table>
+        </div>
+
+        @if (qVm.totalBucketPages > 1) {
+          <app-pagination
+            [page]="qVm.bucketPage"
+            [pages]="qVm.totalBucketPages"
+            [total]="qVm.totalBuckets"
+            (changed)="bucketPageChange.emit($event)"
+          />
+        }
+      </section>
+    }
+  }
+
+  @if (drawerType() === 'episode' && congestionVm()?.selectedEpisode; as ep) {
+    <div class="drawer-hero">
+      <div class="drawer-hero-top">
+        <span class="status-pill status-pill-{{ ep.status.toLowerCase() }}">{{
+          ep.status | t
+        }}</span>
+        <span class="status-pill status-pill-{{ ep.severity.toLowerCase() }}">{{
+          ep.severity | t
+        }}</span>
+      </div>
+    </div>
+
+    <section class="drawer-section">
+      <div class="drawer-detail-grid">
+        <div class="drawer-prop">
+          <span class="drawer-prop-label">{{ 'Warning / critical seconds' | t }}</span>
+          <span class="drawer-prop-val" dir="ltr"
+            >{{ ep.aboveWarningSeconds }}s / {{ ep.aboveCriticalSeconds }}s</span
+          >
+        </div>
+        <div class="drawer-prop">
+          <span class="drawer-prop-label">{{ 'Capacity' | t }}</span>
+          <span class="drawer-prop-val">{{ ep.capacity }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="drawer-section">
+      <div class="drawer-meta-list">
+        <div class="drawer-meta-row">
+          <span class="drawer-meta-label">{{ 'Resolution reason' | t }}</span>
+          <span class="drawer-meta-val" dir="auto">{{ ep.resolutionReason || '—' }}</span>
+        </div>
+        <div class="drawer-meta-row">
+          <span class="drawer-meta-label">{{ 'Rule version' | t }}</span>
+          <span class="drawer-meta-val">{{ ep.ruleVersion }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="drawer-section">
+      <h4 class="drawer-section-title">{{ 'Quality' | t }}</h4>
+      <div class="drawer-quality-card">
+        <app-metric-quality [value]="ep.quality" />
+      </div>
+    </section>
+  }
+
+  @if (drawerType() === 'insight' && insightsVm()?.selectedInsight; as ins) {
+    <div class="drawer-hero">
+      <div class="drawer-hero-top">
+        <span class="status-pill status-pill-{{ ins.severity.toLowerCase() }}">{{
+          ins.severity | t
+        }}</span>
+      </div>
+      <h3 class="drawer-hero-title" dir="auto">{{ ins.title }}</h3>
+      <p class="drawer-hero-desc" dir="auto">{{ ins.description }}</p>
+    </div>
+
+    <section class="drawer-section">
+      <h4 class="drawer-section-title">{{ 'Metric' | t }}</h4>
+      <div class="drawer-kpi-banner">
+        <div class="drawer-kpi-main">
+          <span class="drawer-kpi-val">{{ num(ins.value, 1) }}</span>
+          @if (ins.unit) {
+            <span class="drawer-kpi-unit" dir="auto">{{ ins.unit }}</span>
+          }
+        </div>
+        <span class="drawer-kpi-key">{{ metricLabel(ins.metricKey) }}</span>
+      </div>
+    </section>
+
+    <section class="drawer-section">
+      <h4 class="drawer-section-title">{{ 'Quality' | t }}</h4>
+      <div class="drawer-quality-card">
+        <app-metric-quality [value]="ins.quality" />
+      </div>
+    </section>
+  }
+
+  <ng-container drawer-footer>
+    <button type="button" class="button" (click)="closed.emit()">
+      {{ 'action.close' | t }}
+    </button>
+    @if (drawerType() === 'zone' && selectedZoneForDrawer(); as z) {
+      <a [routerLink]="['/zones', z.scope.zoneId]" class="button primary" (click)="closed.emit()">
+        {{ 'Inspect zone' | t }}
+      </a>
+    }
+    @if (drawerType() === 'insight' && insightsVm()?.selectedInsight?.scope?.zoneId; as zid) {
+      <a [routerLink]="['/zones', zid]" class="button primary" (click)="closed.emit()">
+        {{ 'Inspect zone' | t }}
+      </a>
+    }
+  </ng-container>
+</app-drawer>

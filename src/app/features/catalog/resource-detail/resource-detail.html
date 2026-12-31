@@ -1,0 +1,499 @@
+<div class="resource-detail-container">
+  <!-- Top Navigation & Breadcrumbs -->
+  <nav class="breadcrumbs" [attr.aria-label]="'Breadcrumb' | t">
+    <a [routerLink]="kind === 'zones' ? '/cameras' : '/' + kind">
+      <app-icon [name]="kindIcon()" />
+      <span>{{ (kind === 'zones' ? 'nav.cameras' : 'nav.' + kind) | t }}</span>
+    </a>
+    <span class="breadcrumb-separator">/</span>
+    <span class="breadcrumb-current">{{ result().data?.name }}</span>
+  </nav>
+
+  <!-- Page Header -->
+  <header class="page-heading detail-page-heading">
+    <div class="page-title-group">
+      <div class="page-title-badge" aria-hidden="true">
+        <app-icon [name]="kindIcon()" />
+      </div>
+      <div>
+        <div class="heading-meta-row">
+          <h1>{{ result().data?.name || ('Resource detail' | t) }}</h1>
+          @if (result().data; as item) {
+            <app-status [value]="item.isActive ? 'Active' : 'Inactive'" />
+          }
+          @if (kind === 'zones' && liveZone(); as lz) {
+            <app-status [value]="lz.dataFreshness" />
+          } @else if (kind === 'zones' && parentCamera(); as cam) {
+            <app-status [value]="cam.dataFreshness" />
+          }
+        </div>
+        <p class="heading-subtitle">
+          @if (kind === 'zones') {
+            {{ 'catalog.desc.zones' | t }}
+          } @else if (kind === 'cameras') {
+            {{ 'catalog.desc.cameras' | t }}
+          } @else {
+            {{ 'catalog.desc.sites' | t }}
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button
+        class="button secondary header-refresh-btn"
+        [disabled]="result().loading"
+        (click)="reload()"
+      >
+        <app-icon name="refresh" />
+        <span>{{ 'Refresh' | t }}</span>
+      </button>
+
+      @if (result().data; as item) {
+        @if (kind === 'zones') {
+          <a
+            routerLink="/analytics"
+            [queryParams]="{ zoneId: item.id, cameraId: zone(item).cameraId }"
+            class="button primary"
+          >
+            <app-icon name="chart" />
+            <span>{{ 'Zone analytics' | t }}</span>
+          </a>
+          <a
+            [routerLink]="['/cameras', zone(item).cameraId, 'zones']"
+            class="button secondary"
+          >
+            <app-icon name="zones" />
+            <span>{{ 'Manage zones' | t }}</span>
+          </a>
+        } @else if (kind === 'cameras') {
+          <a [routerLink]="['/live', item.id]" class="button primary">
+            <app-icon name="live" />
+            <span>{{ 'Live monitoring' | t }}</span>
+          </a>
+          <a [routerLink]="['/cameras', item.id, 'zones']" class="button secondary">
+            <app-icon name="zones" />
+            <span>{{ 'Manage zones' | t }}</span>
+          </a>
+        } @else if (kind === 'sites') {
+          <a [routerLink]="['/sites', item.id, 'floors']" class="button secondary">
+            <app-icon name="zones" />
+            <span>{{ 'Floors' | t }}</span>
+          </a>
+          <a routerLink="/cameras" [queryParams]="{ siteId: item.id }" class="button secondary">
+            <app-icon name="camera" />
+            <span>{{ 'Cameras' | t }}</span>
+          </a>
+        }
+      }
+    </div>
+  </header>
+
+  <!-- Loading / Error states -->
+  @if (result().loading || result().error) {
+    <app-state [loading]="result().loading" [error]="result().error" (retry)="reload()" />
+  }
+
+  <!-- Main Content Layout -->
+  @if (result().data; as item) {
+    @if (kind === 'zones') {
+      <!-- 1. Zone Live KPI Strip -->
+      @if (liveZone(); as lz) {
+        <section class="rd-kpi-strip" [attr.aria-label]="'Live telemetry' | t">
+          <div class="rd-kpi-card tone-teal">
+            <div class="rd-kpi-icon"><app-icon name="users" /></div>
+            <div class="rd-kpi-body">
+              <span class="rd-kpi-label">{{ 'Occupancy' | t }}</span>
+              <strong class="rd-kpi-val">{{
+                lz.occupancy != null ? format.number(lz.occupancy) : '—'
+              }}</strong>
+            </div>
+          </div>
+
+          <div class="rd-kpi-card tone-sky">
+            <div class="rd-kpi-icon"><app-icon name="user" /></div>
+            <div class="rd-kpi-body">
+              <span class="rd-kpi-label">{{ 'Active visitors' | t }}</span>
+              <strong class="rd-kpi-val">{{
+                lz.activeVisitorsCount != null ? format.number(lz.activeVisitorsCount) : '—'
+              }}</strong>
+            </div>
+          </div>
+
+          <div class="rd-kpi-card tone-violet">
+            <div class="rd-kpi-icon"><app-icon name="percent" /></div>
+            <div class="rd-kpi-body">
+              <span class="rd-kpi-label">{{ 'Utilization' | t }}</span>
+              <strong class="rd-kpi-val" dir="ltr">
+                {{
+                  lz.utilizationPercent != null
+                    ? format.number(lz.utilizationPercent, 1) + '%'
+                    : ('Not configured' | t)
+                }}
+              </strong>
+            </div>
+          </div>
+
+          <div class="rd-kpi-card tone-emerald">
+            <div class="rd-kpi-icon"><app-icon name="clock" /></div>
+            <div class="rd-kpi-body">
+              <span class="rd-kpi-label">{{ 'Average dwell' | t }}</span>
+              <strong class="rd-kpi-val">{{
+                lz.reportedAverageDwellSeconds != null
+                  ? format.duration(lz.reportedAverageDwellSeconds)
+                  : '—'
+              }}</strong>
+            </div>
+          </div>
+
+          <div class="rd-kpi-card tone-amber">
+            <div class="rd-kpi-icon"><app-icon name="clock" /></div>
+            <div class="rd-kpi-body">
+              <span class="rd-kpi-label">{{ 'Longest active dwell' | t }}</span>
+              <strong class="rd-kpi-val">{{
+                lz.longestActiveDwellSeconds != null
+                  ? format.duration(lz.longestActiveDwellSeconds)
+                  : '—'
+              }}</strong>
+            </div>
+          </div>
+        </section>
+      }
+
+      <!-- 2. 12-Column Visual Workspace -->
+      <div class="rd-workspace-grid">
+        <!-- Primary Visual Column (Charts & Movement Breakdown) -->
+        <div class="rd-col-main">
+          @if (liveZone(); as lz) {
+            <!-- Grouped Movement Bar Chart -->
+            <section class="surface smart-card rd-chart-card">
+              <app-chart
+                kind="groupedBar"
+                palette="teal"
+                [title]="'Movement flow comparison' | t"
+                [description]="
+                  (parentCamera()?.cameraName ? parentCamera()!.cameraName + ' · ' : '') +
+                  ('Real-time camera observations and zone visitor metrics.' | t)
+                "
+                primaryLabel="Incoming"
+                secondaryLabel="Outgoing"
+                [points]="movementChartPoints()"
+              />
+            </section>
+
+            <!-- Color-Coded Donut + Proportional Breakdown -->
+            <section class="surface smart-card rd-breakdown-card">
+              <div class="section-heading">
+                <div class="section-title-with-icon">
+                  <app-icon name="chartLine" class="sec-accent-icon" />
+                  <div>
+                    <h2>{{ 'Movement distribution' | t }}</h2>
+                    <p class="section-subtitle">
+                      {{ 'Traffic metrics' | t }} · {{ 'Dwell & movements' | t }}
+                    </p>
+                  </div>
+                </div>
+                @if (lz.capacityStatus) {
+                  <app-status [value]="lz.capacityStatus" />
+                }
+              </div>
+
+              @let mb = movementBreakdown();
+              <div class="rd-donut-layout">
+                <div class="rd-donut-wrap" aria-hidden="true">
+                  <svg viewBox="0 0 100 100" class="rd-donut-svg">
+                    <circle cx="50" cy="50" r="38" class="rd-donut-track" />
+                    @for (seg of mb.segments; track seg.key) {
+                      @if ((seg.value ?? 0) > 0) {
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r="38"
+                          class="rd-donut-seg"
+                          [attr.stroke]="seg.color"
+                          [attr.stroke-dasharray]="seg.dash"
+                          [attr.stroke-dashoffset]="seg.offset"
+                        />
+                      }
+                    }
+                  </svg>
+                  <div class="rd-donut-center">
+                    <strong class="rd-donut-total">{{ format.number(mb.total) }}</strong>
+                    <span class="rd-donut-caption">{{ 'Total movements' | t }}</span>
+                  </div>
+                </div>
+
+                <div class="rd-bars-list">
+                  @for (seg of mb.segments; track seg.key) {
+                    <div class="rd-bar-row">
+                      <div class="rd-bar-meta">
+                        <span class="rd-bar-dot" [style.background]="seg.color"></span>
+                        <span class="rd-bar-label">{{ seg.label | t }}</span>
+                      </div>
+                      <div class="rd-bar-track">
+                        <div
+                          class="rd-bar-fill"
+                          [style.width.%]="seg.percent"
+                          [style.background]="seg.color"
+                        ></div>
+                      </div>
+                      <strong class="rd-bar-val">{{ format.number(seg.value) }}</strong>
+                    </div>
+                  }
+                </div>
+              </div>
+
+              <footer class="telemetry-footer">
+                <div class="telemetry-meta">
+                  <app-icon name="clock" />
+                  <span
+                    >{{ 'Last updated' | t }}:
+                    {{ format.timestamp(lz.lastUpdatedAtUtc, context.site()?.timeZoneId) }}</span
+                  >
+                </div>
+                @if (lz.sessionId) {
+                  <div class="telemetry-meta">
+                    <app-icon name="film" />
+                    <span>
+                      {{ 'Session' | t }}:
+                      <code class="session-code" dir="ltr">{{ lz.sessionId }}</code>
+                    </span>
+                  </div>
+                }
+              </footer>
+            </section>
+          } @else {
+            <section class="surface smart-card telemetry-card">
+              <div class="section-heading">
+                <div class="section-title-with-icon">
+                  <app-icon name="pulse" class="sec-accent-icon" />
+                  <div>
+                    <h2>{{ 'Live telemetry' | t }}</h2>
+                    <p class="section-subtitle">
+                      {{ 'Real-time camera observations and zone visitor metrics.' | t }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div class="telemetry-empty-box">
+                <app-icon name="pulse" />
+                <p>{{ 'Waiting for real-time telemetry from connected camera...' | t }}</p>
+              </div>
+            </section>
+          }
+        </div>
+
+        <!-- Secondary Column (Zone Configuration & Thresholds) -->
+        <aside class="rd-col-side">
+          <section class="surface smart-card rd-config-card">
+            <div class="section-heading">
+              <div class="section-title-with-icon">
+                <app-icon name="database" class="sec-accent-icon" />
+                <div>
+                  <h2>{{ 'Zone details' | t }}</h2>
+                  <p class="section-subtitle">{{ 'Configuration and identity attributes.' | t }}</p>
+                </div>
+              </div>
+            </div>
+
+            @if (item.description) {
+              <p class="rd-description-callout" dir="auto">{{ item.description }}</p>
+            }
+
+            <div class="rd-meta-list">
+              <div class="rd-meta-row">
+                <span class="rd-meta-label">{{ 'Parent Camera' | t }}</span>
+                <span class="rd-meta-val">
+                  @if (parentCamera(); as cam) {
+                    <a [routerLink]="['/cameras', zone(item).cameraId]" class="table-link">
+                      <app-icon name="camera" />
+                      <span>{{ cam.cameraName }}</span>
+                    </a>
+                  } @else {
+                    <code class="session-code" dir="ltr">{{ zone(item).cameraId }}</code>
+                  }
+                </span>
+              </div>
+
+              <div class="rd-meta-row">
+                <span class="rd-meta-label">{{ 'Capacity' | t }}</span>
+                <span class="rd-meta-val">
+                  {{
+                    zone(item).capacity != null
+                      ? format.number(zone(item).capacity)
+                      : ('Not configured' | t)
+                  }}
+                </span>
+              </div>
+
+              <div class="rd-meta-row">
+                <span class="rd-meta-label">{{ 'External ID' | t }}</span>
+                <span class="rd-meta-val">
+                  <code class="session-code" dir="ltr">{{ zone(item).externalZoneId }}</code>
+                </span>
+              </div>
+
+              <div class="rd-meta-row">
+                <span class="rd-meta-label">Scope ID</span>
+                <span class="rd-meta-val">
+                  <code class="session-code rd-code-wrap" dir="ltr">{{ item.id }}</code>
+                </span>
+              </div>
+            </div>
+
+            <!-- Visual Threshold Gauge -->
+            <div class="rd-threshold-box">
+              <div class="rd-threshold-head">
+                <span class="rd-meta-label">{{ 'Thresholds' | t }}</span>
+                <div class="rd-threshold-pills">
+                  <span class="threshold-pill is-warning" dir="ltr">
+                    {{ 'Warning threshold' | t }}: {{ zone(item).warningThresholdPercent }}%
+                  </span>
+                  <span class="threshold-pill is-critical" dir="ltr">
+                    {{ 'Critical threshold' | t }}: {{ zone(item).criticalThresholdPercent }}%
+                  </span>
+                </div>
+              </div>
+              <div class="rd-threshold-track" dir="ltr" aria-hidden="true">
+                <div
+                  class="rd-threshold-marker is-warning"
+                  [style.left.%]="zone(item).warningThresholdPercent"
+                ></div>
+                <div
+                  class="rd-threshold-marker is-critical"
+                  [style.left.%]="zone(item).criticalThresholdPercent"
+                ></div>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    } @else {
+      <!-- Cameras & Sites Detail Layout -->
+      <div class="rd-workspace-grid">
+        <div class="rd-col-side">
+          <section class="surface smart-card rd-config-card">
+            <div class="section-heading">
+              <div class="section-title-with-icon">
+                <app-icon name="database" class="sec-accent-icon" />
+                <div>
+                  <h2>
+                    {{ (kind === 'cameras' ? 'Camera details' : 'Site details') | t }}
+                  </h2>
+                  <p class="section-subtitle">{{ 'Configuration and identity attributes.' | t }}</p>
+                </div>
+              </div>
+              <app-status [value]="item.isActive ? 'Active' : 'Inactive'" />
+            </div>
+
+            @if (item.description) {
+              <p class="rd-description-callout" dir="auto">{{ item.description }}</p>
+            }
+
+            <div class="rd-meta-list">
+              <div class="rd-meta-row">
+                <span class="rd-meta-label">{{ 'Name' | t }}</span>
+                <span class="rd-meta-val">{{ item.name }}</span>
+              </div>
+
+              @if (kind === 'cameras') {
+                <div class="rd-meta-row">
+                  <span class="rd-meta-label">{{ 'External ID' | t }}</span>
+                  <span class="rd-meta-val">
+                    <code class="session-code" dir="ltr">{{ camera(item).externalCameraId }}</code>
+                  </span>
+                </div>
+                <div class="rd-meta-row">
+                  <span class="rd-meta-label">MQTT Topic</span>
+                  <span class="rd-meta-val">
+                    <code class="session-code rd-code-wrap" dir="ltr">{{
+                      camera(item).mqttTopic
+                    }}</code>
+                  </span>
+                </div>
+                <div class="rd-meta-row">
+                  <span class="rd-meta-label">{{ 'Monitored zones' | t }}</span>
+                  <span class="rd-meta-val">{{ format.number(camera(item).zonesCount) }}</span>
+                </div>
+                <div class="rd-meta-row">
+                  <span class="rd-meta-label">{{ 'Last received' | t }}</span>
+                  <span class="rd-meta-val">{{
+                    format.timestamp(camera(item).lastReceivedAtUtc, context.site()?.timeZoneId)
+                  }}</span>
+                </div>
+              }
+
+              @if (kind === 'sites') {
+                <div class="rd-meta-row">
+                  <span class="rd-meta-label">{{ 'Code' | t }}</span>
+                  <span class="rd-meta-val">
+                    <code class="session-code">{{ site(item).code }}</code>
+                  </span>
+                </div>
+                <div class="rd-meta-row">
+                  <span class="rd-meta-label">{{ 'Time zone' | t }}</span>
+                  <span class="rd-meta-val" dir="ltr">{{ site(item).timeZoneId }}</span>
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+
+        @if (kind === 'cameras' && parentCamera(); as c) {
+          <div class="rd-col-main">
+            @if (cameraZonesChartPoints().length) {
+              <section class="surface smart-card rd-chart-card">
+                <app-chart
+                  kind="groupedBar"
+                  palette="sky"
+                  [title]="'Live stream' | t"
+                  [description]="c.cameraName + ' · ' + ('Live camera monitoring and sub-zones' | t)"
+                  primaryLabel="Occupancy"
+                  secondaryLabel="Active visitors"
+                  [points]="cameraZonesChartPoints()"
+                />
+              </section>
+            }
+
+            <section class="surface smart-card telemetry-card">
+              <div class="section-heading">
+                <div class="section-title-with-icon">
+                  <app-icon name="zones" class="sec-accent-icon" />
+                  <div>
+                    <h2>{{ 'Monitored zones' | t }}</h2>
+                    <p class="section-subtitle">{{ c.cameraName }}</p>
+                  </div>
+                </div>
+                <app-status [value]="c.dataFreshness" />
+              </div>
+
+              <div class="camera-zones-preview-list">
+                @for (z of c.zones; track z.zoneId) {
+                  <div class="cam-zone-preview-row">
+                    <div class="cam-zone-info">
+                      <app-icon name="zones" />
+                      <a [routerLink]="['/zones', z.zoneId]" class="table-link">{{ z.zoneName }}</a>
+                    </div>
+                    <div class="cam-zone-stat">
+                      <span class="stat-lbl">{{ 'Occupancy' | t }}:</span>
+                      <strong>{{ z.occupancy != null ? format.number(z.occupancy) : '—' }}</strong>
+                    </div>
+                    <div class="cam-zone-stat">
+                      <span class="stat-lbl">{{ 'Utilization' | t }}:</span>
+                      <strong dir="ltr">{{
+                        z.utilizationPercent != null
+                          ? format.number(z.utilizationPercent, 1) + '%'
+                          : ('N/A' | t)
+                      }}</strong>
+                    </div>
+                    <app-status [value]="z.capacityStatus || z.dataFreshness" />
+                  </div>
+                }
+              </div>
+            </section>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

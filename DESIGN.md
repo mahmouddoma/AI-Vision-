@@ -1,10 +1,10 @@
 # AI Vision interface system
 
-An operations workspace for reviewing camera observations and administering their registry. The user's direction is restrained, clean and coordinated: minimal borders, no fluorescent colors, and Font Awesome icons. Arabic and English are supported across routes, reports, registry forms, shared components and startup errors. Arabic is the default; the language control updates document language, direction and page titles and saves the preference locally. Registry names, identifiers and technical protocol values retain their original content. `src/app/core/i18n.ts` owns translations; `LocalizedFormat` applies the active locale to dates and unknown-value labels while preserving readable numeric identifiers and durations.
+An operations workspace for reviewing camera observations and administering their registry. The user's direction is restrained, clean and coordinated: minimal borders, no fluorescent colors, and Font Awesome icons. Arabic and English are supported across routes, reports, registry forms, shared components and startup errors. Arabic is the default; the language control updates document language, direction and page titles and saves the preference locally. Registry names, identifiers and technical protocol values retain their original content. `src/app/core/i18n/` (`i18n.service.ts` + `locales/{ar,en}.ts`) owns translations; `LocalizedFormat` applies the active locale to dates and unknown-value labels while preserving readable numeric identifiers and durations.
 
 ## Foundations
 
-`src/styles.css` owns shared tokens and component styles; feature styles only own their layout. Bootstrap Reboot normalizes browser elements and Bootstrap Grid lays out the metric rows. No Bootstrap JavaScript or CSS override layer is used.
+`src/styles.css` imports `src/styles/{base,tokens,primitives,animations}.css` for shared tokens and projected primitives; component stylesheets beside each component under `src/app/shared/components/` and `src/app/features/` own component-scoped styling. Bootstrap Reboot normalizes browser elements and Bootstrap Grid lays out the metric rows. No Bootstrap JavaScript or CSS override layer is used.
 
 | Role                   | Token                           | Value                          |
 | ---------------------- | ------------------------------- | ------------------------------ |

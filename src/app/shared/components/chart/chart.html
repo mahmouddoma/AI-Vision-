@@ -1,0 +1,282 @@
+<figure class="chart">
+    <figcaption>
+      <div class="chart-title-group">
+        <div class="chart-title-row">
+          <h3>{{ title() }}</h3>
+          @if (observedMax() !== null) {
+            <span class="chart-stat-chip" [title]="'Maximum observed value' | t">
+              <app-icon name="trendUp" />
+              <span>{{ 'Max' | t }}: {{ num(observedMax(), 1) }}</span>
+            </span>
+          }
+        </div>
+        @if (description()) {
+          <p>{{ description() }}</p>
+        }
+      </div>
+      <div class="chart-legend-pills">
+        <span class="legend-pill primary">
+          <span class="legend-indicator" [style.background]="colors().primary"></span>
+          <span class="legend-label">{{ primaryLabel() | t }}</span>
+          @if ((!isBarChart() || points().length === 1) && latestPoint()?.value != null) {
+            <strong class="legend-val">{{ num(latestPoint()?.value, 1) }}</strong>
+          }
+        </span>
+        @if (secondaryLabel()) {
+          <span class="legend-pill secondary">
+            <span class="legend-indicator" [style.background]="colors().secondary"></span>
+            <span class="legend-label">{{ secondaryLabel() | t }}</span>
+            @if ((!isBarChart() || points().length === 1) && latestPoint()?.secondary != null) {
+              <strong class="legend-val">{{ num(latestPoint()?.secondary, 1) }}</strong>
+            }
+          </span>
+        }
+      </div>
+    </figcaption>
+    @if (hasValues()) {
+      <div class="chart-canvas" dir="ltr" (mouseleave)="onLeave()">
+        <span class="chart-max">{{ num(max(), 1) }}</span>
+        <span class="chart-mid">{{ num((max() + min()) / 2, 1) }}</span>
+        <span class="chart-min">{{ num(min(), 1) }}</span>
+
+        <div class="chart-plot">
+          <svg
+          viewBox="0 0 640 180"
+          preserveAspectRatio="none"
+          role="img"
+          [attr.aria-label]="chartAriaLabel()"
+          (mousemove)="onHover($event)"
+          (touchstart)="onTouch($event)"
+          (touchmove)="onTouch($event)"
+        >
+          <defs>
+            <linearGradient [id]="chartId + '-area'" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" [attr.stop-color]="colors().primary" stop-opacity="0.28" />
+              <stop offset="65%" [attr.stop-color]="colors().primaryLight" stop-opacity="0.08" />
+              <stop offset="100%" [attr.stop-color]="colors().primary" stop-opacity="0.0" />
+            </linearGradient>
+            <linearGradient [id]="chartId + '-area-sec'" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" [attr.stop-color]="colors().secondary" stop-opacity="0.20" />
+              <stop offset="100%" [attr.stop-color]="colors().secondary" stop-opacity="0.0" />
+            </linearGradient>
+            <linearGradient [id]="chartId + '-bar'" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" [attr.stop-color]="colors().primaryLight" />
+              <stop offset="100%" [attr.stop-color]="colors().primary" />
+            </linearGradient>
+            <linearGradient [id]="chartId + '-bar-sec'" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" [attr.stop-color]="colors().secondaryLight" />
+              <stop offset="100%" [attr.stop-color]="colors().secondary" />
+            </linearGradient>
+          </defs>
+
+          <!-- 5 Clean horizontal reference grid lines -->
+          <path
+            class="chart-grid"
+            d="M 0 10 H 640 M 0 50 H 640 M 0 90 H 640 M 0 130 H 640 M 0 170 H 640"
+          />
+
+          @if (effectiveKind() === 'line' || effectiveKind() === 'area') {
+            <!-- Smooth Area Glow Fill -->
+            <path
+              [attr.d]="area()"
+              [attr.fill]="'url(#' + chartId + '-area)'"
+              class="chart-area-fill"
+            />
+            <!-- Crisp Stroke Line -->
+            <path class="chart-line" [attr.stroke]="colors().primary" [attr.d]="path(false)" />
+          } @else {
+            <path
+              [attr.d]="bars(false)"
+              [attr.fill]="'url(#' + chartId + '-bar)'"
+              class="chart-bar"
+            />
+          }
+
+          @if (secondaryLabel()) {
+            @if (effectiveKind() === 'line' || effectiveKind() === 'area') {
+              <path
+                class="chart-line secondary-line"
+                [attr.stroke]="colors().secondary"
+                [attr.d]="path(true)"
+              />
+            } @else {
+              <path
+                [attr.d]="bars(true)"
+                [attr.fill]="'url(#' + chartId + '-bar-sec)'"
+                class="chart-bar secondary-bar"
+              />
+            }
+          }
+
+          <!-- Interactive Crosshair -->
+          @if (hoveredIndex() !== null && hoveredPoint()) {
+            <line
+              [attr.x1]="hoveredX()"
+              y1="10"
+              [attr.x2]="hoveredX()"
+              y2="170"
+              class="chart-crosshair"
+            />
+          }
+        </svg>
+
+        <!-- Aspect-safe HTML Markers for Isolated Points & Hover (never stretched) -->
+        @if (effectiveKind() === 'line' || effectiveKind() === 'area') {
+          @for (dot of isolatedDots(false); track $index) {
+            <span
+              class="chart-point-marker"
+              [style.left.%]="(dot.x / 640) * 100"
+              [style.top.%]="(dot.y / 180) * 100"
+              [style.background]="colors().primary"
+              aria-hidden="true"
+            ></span>
+          }
+          @if (secondaryLabel()) {
+            @for (dot of isolatedDots(true); track $index) {
+              <span
+                class="chart-point-marker"
+                [style.left.%]="(dot.x / 640) * 100"
+                [style.top.%]="(dot.y / 180) * 100"
+                [style.background]="colors().secondary"
+                aria-hidden="true"
+              ></span>
+            }
+          }
+          @if (hoveredIndex() !== null) {
+            @if (hoveredYPrimary() !== null) {
+              <span
+                class="chart-point-marker is-hover"
+                [style.left.%]="(hoveredX() / 640) * 100"
+                [style.top.%]="(hoveredYPrimary()! / 180) * 100"
+                [style.background]="colors().primary"
+                aria-hidden="true"
+              ></span>
+            }
+            @if (secondaryLabel() && hoveredYSecondary() !== null) {
+              <span
+                class="chart-point-marker is-hover"
+                [style.left.%]="(hoveredX() / 640) * 100"
+                [style.top.%]="(hoveredYSecondary()! / 180) * 100"
+                [style.background]="colors().secondary"
+                aria-hidden="true"
+              ></span>
+            }
+          }
+        }
+
+        <!-- Floating Interactive Tooltip (clamped inside .chart-plot) -->
+        @if (hoveredPoint(); as hp) {
+          <div
+            class="chart-tooltip"
+            [attr.dir]="i18n.dir()"
+            [style.left.%]="hoveredPercent()"
+            [style.--tip-shift.%]="hoveredPercent()"
+            role="tooltip"
+          >
+            <div class="tooltip-header">{{ hp.label }}</div>
+            <div class="tooltip-body">
+              @if (hp.value !== null) {
+                <div class="tooltip-row">
+                  <span class="tooltip-swatch" [style.background]="colors().primary"></span>
+                  <span class="tooltip-name">{{ primaryLabel() | t }}:</span>
+                  <strong class="tooltip-val">{{ num(hp.value, 1) }}</strong>
+                </div>
+              }
+              @if (secondaryLabel() && hp.secondary !== null) {
+                <div class="tooltip-row">
+                  <span class="tooltip-swatch" [style.background]="colors().secondary"></span>
+                  <span class="tooltip-name">{{ secondaryLabel() | t }}:</span>
+                  <strong class="tooltip-val">{{ num(hp.secondary, 1) }}</strong>
+                </div>
+              }
+              @if (hp.metricQuality?.provenance || hp.quality?.kind; as q) {
+                <div class="tooltip-quality">
+                  <span class="quality-tag">{{ q | t }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+        </div>
+      </div>
+
+      @if (showAllAxisLabels()) {
+        <div class="chart-axis chart-axis-categories" dir="ltr">
+          @for (p of points(); track $index) {
+            <span>{{ p.label }}</span>
+          }
+        </div>
+      } @else {
+        <div class="chart-axis" dir="ltr">
+          <span>{{ points()[0]?.label }}</span>
+          @if (midLabel(); as mid) {
+            <span class="chart-axis-mid">{{ mid }}</span>
+          }
+          @if (points().length > 1) {
+            <span>{{ points().at(-1)?.label }}</span>
+          }
+        </div>
+      }
+    } @else {
+      <p class="chart-empty">
+        {{ 'No eligible observations in this period. Missing values are not zero.' | t }}
+      </p>
+    }
+
+    <details class="chart-data" (toggle)="tableOpen.set($any($event.target).open)">
+      <summary>
+        <span class="data-table-toggle">
+          <app-icon name="overview" />
+          <span
+            >{{ 'View accessible data table (' | t }}{{ points().length }}
+            {{ 'periods)' | t }}</span
+          >
+        </span>
+      </summary>
+      @if (tableOpen()) {
+        <app-table [label]="'Chart data' | t">
+          <table>
+            <caption class="visually-hidden">
+              {{
+                title()
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'Period' | t }}</th>
+                <th scope="col">{{ primaryLabel() | t }}</th>
+                @if (secondaryLabel()) {
+                  <th scope="col">{{ secondaryLabel() | t }}</th>
+                }
+                <th scope="col">{{ 'Quality' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (point of visiblePoints(); track $index) {
+                <tr>
+                  <th scope="row">{{ point.label }}</th>
+                  <td>{{ num(point.value, 1) }}</td>
+                  @if (secondaryLabel()) {
+                    <td>{{ num(point.secondary, 1) }}</td>
+                  }
+                  <td>
+                    @if (point.metricQuality) {
+                      <app-metric-quality [value]="point.metricQuality" />
+                    } @else {
+                      <app-quality [value]="point.quality" />
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </app-table>
+        <app-pagination
+          [total]="points().length"
+          [page]="tablePage()"
+          [pages]="tablePages()"
+          (changed)="tablePage.set($event)"
+        />
+      }
+    </details>
+  </figure>

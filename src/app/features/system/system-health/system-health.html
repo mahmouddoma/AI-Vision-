@@ -1,0 +1,22 @@
+<header class="page-heading">
+      <div class="page-title-group">
+        <div class="page-title-badge">
+          <app-icon name="pulse" />
+        </div>
+        <div>
+          <h1>{{ 'System health' | t }}</h1>
+          <p>{{ 'system.subtitle' | t }}</p>
+        </div>
+      </div>
+      <button
+        class="header-refresh-btn"
+        type="button"
+        [disabled]="statusComp.loading()"
+        (click)="statusComp.refresh()"
+        [attr.aria-label]="'action.refresh' | t"
+      >
+        <app-icon name="refresh" />
+        <span>{{ 'action.refresh' | t }}</span>
+      </button>
+    </header>
+    <app-system-status #statusComp [isPage]="true" />

@@ -1,5 +1,5 @@
 {
-  "apiBaseUrl": "http://192.168.1.8:8005/api/v1",
+  "apiBaseUrl": "http://192.168.1.15:8005/api/v1",
   "hubPath": "/hubs/analytics",
   "signalREnabled": true,
   "refreshIntervalSeconds": 30

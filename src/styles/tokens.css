@@ -1,0 +1,51 @@
+:root {
+  --primary-dark-teal: #073b4c;
+  --sidebar-deep-teal: #082f40;
+  --sidebar-active-teal: #0d4855;
+  --sidebar-hover-teal: rgba(255, 255, 255, 0.07);
+  --sidebar-text-muted: #8da4b5;
+  --canvas: #f4f7f9;
+  --surface: #ffffff;
+  --ink: #17344b;
+  --muted: #64748b;
+  --line: #e2e9ed;
+  --line-subtle: #edf2f5;
+  --accent: #087f7b;
+  --accent-dark: #066360;
+  --accent-soft: #e8f5f4;
+  --warning: #91651d;
+  --warning-soft: #fbf4e7;
+  --danger: #a24444;
+  --danger-soft: #f9eeee;
+  --success: #1b7a4b;
+  --success-soft: #eaf6ee;
+  --info: #1b689c;
+  --info-soft: #e9f2fa;
+  --purple: #5c54a4;
+  --purple-soft: #f1f0fa;
+  --shadow-sm: 0 1px 3px rgba(23, 52, 75, 0.05);
+  --shadow-md: 0 4px 14px rgba(23, 52, 75, 0.07);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --radius-sm: 6px;
+  --radius: 12px;
+  --sidebar-width: 232px;
+  --sidebar-collapsed-width: 68px;
+  --page-padding: clamp(20px, 3vw, 44px);
+  font-family:
+    'Cairo',
+    'Segoe UI',
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+:lang(ar),
+[dir='rtl'] {
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+}

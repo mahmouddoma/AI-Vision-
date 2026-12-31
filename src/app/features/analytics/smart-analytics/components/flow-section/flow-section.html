@@ -1,0 +1,197 @@
+<div class="kpi-strip">
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-teal"><app-icon name="trendUp" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'Arrival rate' | t }}</span>
+        <span class="kpi-sub">{{ 'events/min' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      vm().avgArrivals != null ? num(vm().avgArrivals, 1) : ('N/A' | t)
+    }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-blue"><app-icon name="trendUp" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'Departure rate' | t }}</span>
+        <span class="kpi-sub">{{ 'events/min' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{
+      vm().avgDepartures != null ? num(vm().avgDepartures, 1) : ('N/A' | t)
+    }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-green"><app-icon name="chart" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.netFlowBalance' | t }}</span>
+        <span class="kpi-sub">{{ 'Traffic balance' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num" [class.text-danger]="vm().netBalance < 0">{{
+      num(vm().netBalance)
+    }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-amber"><app-icon name="zones" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.busiestZone' | t }}</span>
+        <span class="kpi-sub">{{ 'analytics.peakUtilization' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num" style="font-size: 20px">{{ vm().peakZoneName | t }}</strong>
+  </div>
+</div>
+
+<section class="surface smart-card">
+  <div class="section-heading">
+    <div class="section-title-with-icon">
+      <app-icon name="chart" class="sec-accent-icon" />
+      <h2>{{ 'analytics.temporalFlow' | t }}</h2>
+    </div>
+
+    <div style="display: flex; gap: 6px; flex-wrap: wrap">
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="metric() === 'arrivalsPerMinute'"
+        (click)="metric.set('arrivalsPerMinute'); chartType.set('')"
+      >
+        {{ 'Arrival rate' | t }}
+      </button>
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="metric() === 'departuresPerMinute'"
+        (click)="metric.set('departuresPerMinute'); chartType.set('')"
+      >
+        {{ 'Departure rate' | t }}
+      </button>
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="metric() === 'trafficBalance'"
+        (click)="metric.set('trafficBalance'); chartType.set('')"
+      >
+        {{ 'Traffic balance' | t }}
+      </button>
+    </div>
+  </div>
+
+  @if (vm().zones.length > 1) {
+    <div class="chart-zone-selector" role="tablist" [attr.aria-label]="'analytics.selectZone' | t">
+      @for (z of vm().zones; track z.scope.zoneId) {
+        <button
+          type="button"
+          role="tab"
+          class="chart-zone-pill"
+          [class.active]="vm().activeZoneId === z.scope.zoneId"
+          [attr.aria-selected]="vm().activeZoneId === z.scope.zoneId"
+          (click)="selectZone.emit(z.scope.zoneId)"
+        >
+          {{ z.zoneName }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (chart().loading) {
+    <app-state [loading]="true" />
+  } @else if (chart().error) {
+    <app-state [error]="chart().error" (retry)="reloadChart.emit()" />
+  } @else if (chart().value; as chartVal) {
+    <app-visualization [value]="chartVal" />
+  } @else if (vm().hasBuckets && vm().activeZone) {
+    <app-chart
+      kind="area"
+      palette="teal"
+      [title]="vm().activeZone?.zoneName ?? ''"
+      [primaryLabel]="'Arrival rate' | t"
+      [secondaryLabel]="'Departure rate' | t"
+      [points]="vm().chartPoints"
+    />
+  } @else {
+    <app-state title="No eligible observations" />
+  }
+</section>
+
+<section class="surface smart-card">
+  <div class="section-heading">
+    <div class="section-title-with-icon">
+      <app-icon name="overview" class="sec-accent-icon" />
+      <h2>{{ 'analytics.zoneSummary' | t }}</h2>
+    </div>
+    <input
+      id="flow-zone-search"
+      name="zoneSearch"
+      type="search"
+      class="table-search-input"
+      [attr.aria-label]="'action.search' | t"
+      [placeholder]="'action.search' | t"
+      [ngModel]="zoneSearch()"
+      (ngModelChange)="zoneSearch.set($event)"
+    />
+  </div>
+
+  <div class="table-scroll">
+    <app-table label="Flow rates">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'Zone' | t }}</th>
+            <th scope="col">{{ 'Arrival rate' | t }}</th>
+            <th scope="col">{{ 'Departure rate' | t }}</th>
+            <th scope="col">{{ 'Traffic balance' | t }}</th>
+            <th scope="col">{{ 'Quality' | t }}</th>
+            <th scope="col">{{ 'action.details' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (z of vm().filteredZones; track z.scope.zoneId) {
+            <tr>
+              <th scope="row">
+                <a [routerLink]="['/zones', z.scope.zoneId]" class="table-link">{{
+                  z.zoneName
+                }}</a>
+              </th>
+              <td>{{ num(z.effectiveArrivalsRate, 2) }}</td>
+              <td>{{ num(z.effectiveDeparturesRate, 2) }}</td>
+              <td>
+                <span [class.text-danger]="(z.total.trafficBalance ?? 0) < 0">{{
+                  num(z.total.trafficBalance)
+                }}</span>
+              </td>
+              <td><app-metric-quality [value]="z.total.quality" /></td>
+              <td>
+                <button
+                  type="button"
+                  class="button quiet"
+                  style="padding: 2px 8px; font-size: 11px"
+                  (click)="inspectZone.emit(z.scope.zoneId!)"
+                >
+                  {{ 'action.inspect' | t }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-table>
+  </div>
+  @if (!vm().filteredZones.length) {
+    <app-state title="No eligible observations" />
+  }
+</section>

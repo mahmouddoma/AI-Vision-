@@ -1,0 +1,181 @@
+<div class="kpi-strip">
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-teal"><app-icon name="clock" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.avgDwell' | t }}</span>
+        <span class="kpi-sub">{{ 'Estimated completed visits' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{ formatSeconds(vm().overallAvgDwell) }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-blue"><app-icon name="pulse" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.longestActive' | t }}</span>
+        <span class="kpi-sub">{{ 'Active visitor dwell durations' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{ formatSeconds(vm().longestActive) }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-amber"><app-icon name="overview" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.longStayVisitors' | t }}</span>
+        <span class="kpi-sub">&gt; {{ vm().threshold }}s</span>
+      </div>
+    </div>
+    <strong class="kpi-num">{{ num(vm().totalLongStay) }}</strong>
+  </div>
+
+  <div class="kpi-sep"></div>
+
+  <div class="kpi-col">
+    <div class="kpi-head">
+      <div class="kpi-icon kpi-icon-green"><app-icon name="zones" /></div>
+      <div class="kpi-title-block">
+        <span class="kpi-label">{{ 'analytics.highestDwellZone' | t }}</span>
+        <span class="kpi-sub">{{ 'Zone' | t }}</span>
+      </div>
+    </div>
+    <strong class="kpi-num" style="font-size: 20px">{{ vm().highestDwellZone }}</strong>
+  </div>
+</div>
+
+<section class="surface smart-card">
+  <div class="section-heading">
+    <div class="section-title-with-icon">
+      <app-icon name="pulse" class="sec-accent-icon" />
+      <h2>{{ 'analytics.dwellHistogram' | t }}</h2>
+    </div>
+
+    <div style="display: flex; gap: 6px; flex-wrap: wrap">
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="dwellBinMode() === 'completed'"
+        (click)="dwellBinMode.set('completed'); metric.set('completedDwell')"
+      >
+        {{ 'analytics.completedVisits' | t }}
+      </button>
+      <button
+        type="button"
+        class="chart-zone-pill"
+        [class.active]="dwellBinMode() === 'active'"
+        (click)="dwellBinMode.set('active'); metric.set('activeDwell')"
+      >
+        {{ 'analytics.activeVisits' | t }}
+      </button>
+    </div>
+  </div>
+
+  @if (vm().zones.length > 1) {
+    <div class="chart-zone-selector" role="tablist" [attr.aria-label]="'analytics.selectZone' | t">
+      @for (z of vm().zones; track z.scope.zoneId) {
+        <button
+          type="button"
+          role="tab"
+          class="chart-zone-pill"
+          [class.active]="vm().activeZoneId === z.scope.zoneId"
+          [attr.aria-selected]="vm().activeZoneId === z.scope.zoneId"
+          (click)="selectZone.emit(z.scope.zoneId)"
+        >
+          {{ z.zoneName }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (chart().loading) {
+    <app-state [loading]="true" />
+  } @else if (chart().error) {
+    <app-state [error]="chart().error" (retry)="reloadChart.emit()" />
+  } @else if (chart().value; as chartVal) {
+    <app-visualization [value]="chartVal" />
+  } @else if (vm().hasBins && vm().activeZone) {
+    <app-chart
+      kind="histogram"
+      palette="indigo"
+      [title]="vm().activeZone?.zoneName ?? ''"
+      [primaryLabel]="'analytics.visitsCount' | t"
+      [points]="vm().histogramPoints"
+    />
+  } @else {
+    <app-state title="No eligible observations" />
+  }
+</section>
+
+<section class="surface smart-card">
+  <div class="section-heading">
+    <div class="section-title-with-icon">
+      <app-icon name="overview" class="sec-accent-icon" />
+      <h2>{{ 'analytics.longStayAnalysis' | t }}</h2>
+    </div>
+
+    <div class="filter-toggle-box">
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          [checked]="longStay()"
+          (change)="longStay.set($any($event.target).checked)"
+        />
+        <span>{{ 'Long-stay report' | t }}</span>
+      </label>
+      <span class="threshold-chip">{{ 'Long-stay threshold' | t }}: {{ vm().threshold }}s</span>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <app-table label="Dwell distribution">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'Zone' | t }}</th>
+            <th scope="col">{{ 'Active / long stays' | t }}</th>
+            <th scope="col">{{ 'Estimated completed visits' | t }}</th>
+            <th scope="col">{{ 'Uncertain visits' | t }}</th>
+            <th scope="col">{{ 'Active / completed quality' | t }}</th>
+            <th scope="col">{{ 'action.details' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (z of vm().zones; track z.scope.zoneId) {
+            <tr>
+              <th scope="row">{{ z.zoneName }}</th>
+              <td>{{ num(z.activeCount) }} / {{ num(z.longStayActiveCount) }}</td>
+              <td>{{ num(z.estimatedCompletedCount) }}</td>
+              <td>{{ num(z.uncertainCount) }}</td>
+              <td>
+                <div class="quality-pair">
+                  <app-metric-quality [value]="z.activeQuality" />
+                  <app-metric-quality [value]="z.completedQuality" />
+                </div>
+              </td>
+              <td>
+                <button
+                  type="button"
+                  class="button quiet"
+                  style="padding: 2px 8px; font-size: 11px"
+                  (click)="inspectZone.emit(z.scope.zoneId!)"
+                >
+                  {{ 'action.inspect' | t }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </app-table>
+  </div>
+  @if (!vm().zones.length) {
+    <app-state title="No eligible observations" />
+  }
+</section>

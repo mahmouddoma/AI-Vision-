@@ -1,0 +1,80 @@
+<section class="surface stack" id="zone-analysis-panel">
+  <div class="section-heading">
+    <div class="section-title-with-icon">
+      <app-icon name="zones" class="sec-accent-icon" />
+      <div>
+        <h2>
+          {{ 'Zone analysis' | t }}
+          @if (zoneSummarySlice().data; as summary) {
+            · {{ summary.zoneName }}
+          }
+        </h2>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+      @if (zoneSummarySlice().data; as summary) {
+        <app-quality [value]="summary.dataQuality" />
+      }
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'Close' | t"
+        (click)="closed.emit()"
+      >
+        <app-icon name="close" />
+      </button>
+    </div>
+  </div>
+
+  @if (zoneLoading()) {
+    <app-state [loading]="true" />
+  } @else if (zoneAllFailed()) {
+    <app-state
+      [error]="zoneSummarySlice().error ?? zoneSeriesSlice().error"
+      (retry)="retry.emit('summary'); retry.emit('series')"
+    />
+  } @else {
+    @if (zoneSummarySlice().error) {
+      <app-state [error]="zoneSummarySlice().error" (retry)="retry.emit('summary')" />
+    } @else if (zoneSummarySlice().data; as summary) {
+      <dl class="detail-list">
+        <div>
+          <dt>{{ 'Average / peak occupancy' | t }}</dt>
+          <dd>
+            {{ num(summary.averageOccupancy, 1) }} /
+            {{ num(summary.peakOccupancy) }}
+          </dd>
+        </div>
+        <div>
+          <dt>{{ 'Peak position' | t }}</dt>
+          <dd>{{ peakTime(summary.peakAtUtc, summary.peakAtSourceTimeMs) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Reported dwell (latest sample)' | t }}</dt>
+          <dd>{{ duration(summary.reportedAverageDwellSeconds) }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Estimated historical dwell' | t }}</dt>
+          <dd>{{ duration(summary.estimatedHistoricalAverageDwellSeconds) }}</dd>
+        </div>
+      </dl>
+    }
+
+    @if (zoneSeriesSlice().status === 'loading') {
+      <app-state [loading]="true" />
+    } @else if (zoneSeriesSlice().error) {
+      <app-state [error]="zoneSeriesSlice().error" (retry)="retry.emit('series')" />
+    } @else if (zoneSeriesSlice().data; as series) {
+      @for (zone of series.zones; track zone.zoneId) {
+        <app-chart
+          kind="area"
+          palette="teal"
+          [title]="zone.zoneName + (' · Occupancy' | t)"
+          [points]="points(zone.series, series.period)"
+          [primaryLabel]="'Average' | t"
+          [secondaryLabel]="'Peak' | t"
+        />
+      }
+    }
+  }
+</section>
